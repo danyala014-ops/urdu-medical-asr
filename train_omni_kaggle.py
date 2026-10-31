@@ -11,7 +11,7 @@ as the sherpa-onnx model asr_engine.py already runs (input "x", logits out, same
 Steps:
 1. Picks a random subset of UrduSpeech clips (code-switched, standard Urdu, Pakistani English;
    health-related clips first) and downloads only those clips -- never the full ~100 GB corpus
-2. Voices synthetic doctor-patient sentences (medical_sentences.py, 264 English medical terms)
+2. Voices synthetic doctor-patient sentences (medical_sentences.py, 416 English medical terms incl. Pakistani brands and lab tests)
    with Meta's MMS Urdu and English TTS voices, so the model hears medical terms (diabetes,
    palpitations, ...) labelled in English letters
 3. Adds real English medical speech from many speakers ("Medical Speech, Transcription, and
@@ -106,19 +106,21 @@ HEALTH_WORDS = re.compile(
     re.IGNORECASE)
 
 # ============================== SETTINGS (edit here if needed) ==============================
-TRAIN_CLIPS = 8000       # real UrduSpeech clips for training (~12 h of audio, downloaded to /tmp)
+TRAIN_CLIPS = 4000       # real UrduSpeech clips for training (~6 h; round 5: YouTube speech is the main real data)
 SYNTH_URDU = 5000        # synthetic Urdu doctor-patient sentences (Urdu voice) for training
 SYNTH_ENGLISH = 1500     # synthetic English medical sentences (English voice) for training
 SYNTH_TEST = 150         # unseen synthetic medical sentences (trained terms), only for measuring
-UNSEEN_TEST = 100        # sentences built around 28 held-out terms never used in training
+UNSEEN_TEST = 100        # sentences built around the held-out terms (medical_sentences.HELD_OUT) never used in training
 MED_SPEECH_TRAIN = 2000  # real English medical speech clips (needs the Kaggle input dataset)
 MED_SPEECH_TEST = 150    # ... and held-out clips from its validation/test folders
+YOUTUBE_MAX_HOURS = None # real Pakistani doctors from YouTube (input dataset from youtube_dataset.py); None = all
+YOUTUBE_TEST = 300       # ... clips of held-out doctors, only for measuring
 VAL_CLIPS = 100          # hand-corrected benchmark clips used to measure the result
-EPOCHS = 4
+EPOCHS = 2               # round 5 continues from round 4, ~60 h of audio: 2 passes fit the 6 h GPU week
 AUGMENT = True           # random speed (0.9-1.1x) and background noise on training audio
 BATCH_SIZE = 2           # 4 ran out of T4 memory with 20 s clips; halved again automatically if needed
 GRAD_ACCUM = 8           # BATCH_SIZE x GRAD_ACCUM = clips per training step (kept at 16)
-LEARNING_RATE = 5e-5
+LEARNING_RATE = 3e-5     # lower than round 4 (5e-5): fine-tuning an already trained model
 CHECK_AGAINST_OFFICIAL_MODEL = True   # compare with Meta's official model before training
 # ============================================================================================
 
@@ -406,6 +408,44 @@ def load_medical_speech(vocab):
     with ThreadPoolExecutor(max_workers=8) as pool:
         train, test = list(pool.map(convert, train)), list(pool.map(convert, test))
     print(f"English medical speech: {len(train)} training + {len(test)} test clips")
+    return train, test
+
+
+def load_youtube_speech(vocab):
+    """Real Pakistani doctors from YouTube (youtube_dataset.py), if that dataset is attached as an input:
+    a folder with clips.jsonl, labels.jsonl and clips/. Labels are Gemini transcripts (WER ~17% on the
+    hand-corrected UrduSpeech test); only clips whose label passed the checks ("ok") are used.
+    Returns (train_rows, test_rows); test rows are whole held-out channels (doctors never heard in training).
+    """
+    found = [p.parent for p in INPUT_DIR.rglob("labels.jsonl") if (p.parent / "clips.jsonl").exists()] \
+        if INPUT_DIR.exists() else []
+    if not found:
+        print("YouTube speech dataset not attached; continuing without it.")
+        return [], []
+    root = found[0]
+    labels = {r["id"]: r for r in read_jsonl(root / "labels.jsonl") if r.get("status") == "ok"}
+    train, test = [], []
+    for c in read_jsonl(root / "clips.jsonl"):
+        lab = labels.get(c["id"])
+        text = vocab.normalize(clean_text(lab["text"])) if lab else ""
+        if not text or not (MIN_SECONDS <= c["seconds"] <= MAX_SECONDS) or not (root / c["audio"]).exists():
+            continue
+        row = {"audio_path": str(root / c["audio"]), "text": text, "terms": [], "seconds": c["seconds"],
+               "subset": "youtube"}
+        (test if c["split"] == "test" else train).append(row)
+    rng = random.Random(SEED)
+    rng.shuffle(train)
+    rng.shuffle(test)
+    if YOUTUBE_MAX_HOURS:
+        keep, total = [], 0.0
+        for r in train:
+            if total < YOUTUBE_MAX_HOURS * 3600:
+                keep.append(r)
+                total += r["seconds"]
+        train = keep
+    test = test[:YOUTUBE_TEST]
+    print(f"YouTube speech: {len(train)} training clips ({sum(r['seconds'] for r in train) / 3600:.1f} h) + "
+          f"{len(test)} test clips from held-out doctors")
     return train, test
 
 
@@ -747,10 +787,13 @@ def main():
     train_rows, val_rows = filter_readable(train_rows), filter_readable(val_rows)
     synth_train, seen_rows, unseen_rows = synthesize_medical(vocab)
     speech_train, speech_test = load_medical_speech(vocab)
-    train_rows = train_rows + synth_train + speech_train
+    yt_train, yt_test = load_youtube_speech(vocab)
+    yt_train, yt_test = filter_readable(yt_train), filter_readable(yt_test)
+    train_rows = train_rows + synth_train + speech_train + yt_train
     random.Random(SEED).shuffle(train_rows)
     print(f"Training clips: {len(train_rows)} ({len(synth_train)} synthetic medical, "
-          f"{len(speech_train)} real English medical); validation: {len(val_rows)} real")
+          f"{len(speech_train)} real English medical, {len(yt_train)} YouTube doctors); "
+          f"validation: {len(val_rows)} real")
     if not train_rows or not val_rows:
         raise RuntimeError("Training set or validation set is empty after filtering.")
 
@@ -777,8 +820,9 @@ def main():
     if CHECK_AGAINST_OFFICIAL_MODEL and not previous:
         check_against_reference(model, feature_extractor, vocab, val_rows[:5])
     tests = {"Synthetic medical sentences (trained terms)": seen_rows,
-             "Synthetic medical sentences (28 terms never trained on)": unseen_rows,
-             "Real English medical speech (many speakers)": speech_test}
+             f"Synthetic medical sentences ({len(load_sentence_module().HELD_OUT)} terms never trained on)": unseen_rows,
+             "Real English medical speech (many speakers)": speech_test,
+             "Real Pakistani doctors, held-out channels (YouTube; Gemini labels, not hand-corrected)": yt_test}
     tests = {k: v for k, v in tests.items() if v}
     med_before = {k: medical_report(model, feature_extractor, vocab, v) for k, v in tests.items()}
 

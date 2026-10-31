@@ -337,6 +337,428 @@ respiratory rate = ریسپیریٹری ریٹ
 weight = ویٹ
 """)
 
+# --- Pakistan: brand names, lab tests, doses, prescription wording and diet advice (round 5) ---
+# Pakistani doctors and patients mostly say brand names ("Risek", "Panadol"), so the model has to
+# hear them. Labels are lower-case like everything else; the Urdu spelling is how they are said.
+
+BRANDS = _terms("""
+panadol = پیناڈول
+panadol extra = پیناڈول ایکسٹرا
+calpol = کیلپول
+disprin = ڈسپرین
+brufen = بروفین
+ponstan = پونسٹان
+arinac = ایریناک
+nuberol = نیوبرول
+voren = وورین
+dicloran = ڈائیکلوران
+caflam = کیفلام
+tramal = ٹرامال
+risek = رِیسیک
+nexum = نیکسم
+motilium = موٹیلیم
+gravinate = گریوینیٹ
+flagyl = فلیجل
+entamizole = اینٹامیزول
+buscopan = بسکوپین
+gaviscon = گیوسکان
+mucaine = میوکین
+ulsanic = السانک
+duphalac = ڈوفالیک
+imodium = امیوڈیم
+peditral = پیڈیٹرال
+ors = او آر ایس
+amoxil = اموکسل
+velosef = ویلوسیف
+cefspan = سیفسپین
+zinnat = زینیٹ
+klaricid = کلیریسڈ
+azomax = ازومیکس
+zithromax = زیتھرومیکس
+ciproxin = سپروکسن
+novidat = نووڈیٹ
+leflox = لیفلوکس
+tavanic = ٹیوینک
+rocephin = روسیفن
+septran = سیپٹران
+vibramycin = وائبرامائسن
+meronem = میرونیم
+coartem = کوآرٹیم
+glucophage = گلوکوفیج
+getryl = گیٹرل
+amaryl = اماریل
+januvia = جانوویا
+galvus = گالوس
+jardiance = جارڈیئنس
+mixtard = مکسٹارڈ
+lantus = لینٹس
+humulin = ہیومولن
+concor = کونکور
+tenormin = ٹینورمن
+norvasc = نورواسک
+cozaar = کوزار
+diovan = ڈائیوون
+lowplat = لو پلیٹ
+loprin = لوپرن
+ascard = ایسکارڈ
+lipiget = لپی گیٹ
+rovista = رووسٹا
+lasix = لیزکس
+aldactone = الڈیکٹون
+inderal = انڈرال
+angised = اینجیسڈ
+xarelto = زیریلٹو
+ventolin = وینٹولن
+seretide = سیریٹائیڈ
+montiget = مونٹی گیٹ
+singulair = سنگولیئر
+zyrtec = زرٹیک
+rigix = ریجکس
+softin = سوفٹن
+hydryllin = ہائیڈریلن
+acefyl = ایسیفل
+prospan = پروسپین
+otrivin = اوٹریون
+surbex z = سربیکس زی
+cac 1000 = سی اے سی ون تھاؤزنڈ
+neurobion = نیوروبیون
+sangobion = سینگوبیون
+qalsan d = قلسان ڈی
+osnate d = اوسنیٹ ڈی
+indrop d = انڈراپ ڈی
+sunny d = سنی ڈی
+evion = ایویون
+xanax = زینیکس
+lexotanil = لیکسوٹانل
+tegral = ٹیگرال
+epival = ایپیول
+lyrica = لیریکا
+neo mercazole = نیو مرکازول
+thyroxine = تھائراکسن
+deltacortril = ڈیلٹا کورٹرل
+decadron = ڈیکاڈران
+betnovate = بیٹنوویٹ
+dermovate = ڈرموویٹ
+polyfax = پولی فیکس
+fucidin = فیوسیڈن
+canesten = کینیسٹن
+tobradex = ٹوبراڈیکس
+""")
+
+PK_TESTS = _terms("""
+lft = ایل ایف ٹی
+rft = آر ایف ٹی
+hba1c = ایچ بی اے ون سی
+esr = ای ایس آر
+crp = سی آر پی
+widal test = وائیڈل ٹیسٹ
+typhidot = ٹائفی ڈاٹ
+dengue ns1 = ڈینگی این ایس ون
+mp test = ایم پی ٹیسٹ
+malaria parasite = ملیریا پیراسائٹ
+hbsag = ایچ بی ایس اے جی
+anti hcv = اینٹی ایچ سی وی
+pcr = پی سی آر
+urine re = یورین آر ای
+stool re = سٹول آر ای
+urine culture = یورین کلچر
+serum electrolytes = سیرم الیکٹرولائٹس
+serum creatinine = سیرم کریٹینین
+tsh = ٹی ایس ایچ
+fasting sugar = فاسٹنگ شوگر
+random sugar = رینڈم شوگر
+bsr = بی ایس آر
+bsf = بی ایس ایف
+uric acid = یورک ایسڈ
+vitamin d level = وٹامن ڈی لیول
+vitamin b12 = وٹامن بی ٹویلو
+pt inr = پی ٹی آئی این آر
+blood group = بلڈ گروپ
+ultrasound abdomen = الٹراساؤنڈ ایبڈامن
+x ray chest = ایکسرے چیسٹ
+ett = ای ٹی ٹی
+abgs = اے بی جیز
+d dimer = ڈی ڈائمر
+cardiac enzymes = کارڈیک انزائمز
+ck mb = سی کے ایم بی
+beta hcg = بیٹا ایچ سی جی
+ct brain = سی ٹی برین
+mri brain = ایم آر آئی برین
+""")
+
+# Strengths are written as digits (useful for the prescription) but spoken as Urdu numbers.
+# Round 5 additions (2026-10-27): brands and forms named in the titles of 1,191 Pakistani "<brand> uses in Urdu"
+# YouTube videos (how pharmacists and doctors really say them: "Septran DS", "Nuberol Forte"), plus commonly
+# prescribed Pakistani brands and lab tests.
+BRANDS = BRANDS + _terms("""
+nuberol forte = نیوبرول فورٹ
+septran ds = سیپٹران ڈی ایس
+buscopan plus = بسکوپین پلس
+arinac forte = ایریناک فورٹ
+ponstan forte = پونسٹان فورٹ
+tramal plus = ٹرامال پلس
+ascard plus = ایسکارڈ پلس
+lowplat plus = لو پلیٹ پلس
+risek insta = رِیسیک انسٹا
+dicloran sr = ڈائیکلوران ایس آر
+dermovate nn = ڈرموویٹ این این
+fucidin h = فیوسیڈن ایچ
+galvus met = گالوس میٹ
+lipiget ez = لپی گیٹ ای زیڈ
+entamizole ds = اینٹامیزول ڈی ایس
+cefspan ds = سیفسپین ڈی ایس
+neurobion forte = نیوروبیون فورٹ
+zinacef = زیناسیف
+montika = مونٹیکا
+vitrum = وٹرم
+methycobal = میتھی کوبال
+hepa merz = ہیپا مرز
+multibionta = ملٹی بائیونٹا
+oxidil = آکسیڈل
+extor = ایکسٹور
+spiromide = اسپائرومائیڈ
+fefol = فیفول
+citanew = سٹانیو
+lysovit = لائسووٹ
+polybion z = پولی بیون زیڈ
+tonoflex p = ٹونوفلیکس پی
+coferb = کوفرب
+pulmonol = پلمونول
+salmicort = سالمی کورٹ
+myteka = مائٹیکا
+xynosine = زائنوسین
+zeegap = زی گیپ
+daflon = ڈیفلون
+citralka = سٹرالکا
+zincday = زنک ڈے
+vivioptal = ویوی اوپٹل
+motival = موٹیوال
+desora = ڈیسورا
+floxcip = فلوکسپ
+nezkil = نیزکل
+chymoral forte = کائمورل فورٹ
+brexin = بریکسن
+vonozan = ونوزان
+artem = آرٹیم
+co eziday = کو ایزی ڈے
+mixel = مکسل
+monticel = مونٹی سیل
+ferricure = فیری کیور
+acylex = ایسائلیکس
+scabfree = اسکیب فری
+urodonal = یوروڈونل
+lonacort = لوناکورٹ
+sensival = سینسیول
+provas = پروواس
+locyst = لوسسٹ
+sematide = سیمیٹائیڈ
+synflex = سنفلیکس
+voltral = وولٹرال
+arcoxia = آرکوکسیا
+celbexx = سیل بیکس
+myoril = مائیورل
+norgesic = نورجیسک
+domel = ڈومیل
+stemetil = اسٹیمیٹل
+colofac = کولوفیک
+librax = لبریکس
+movicol = موویکول
+enterogermina = اینٹروجرمینا
+lomotil = لوموٹل
+cefiget = سیفی گیٹ
+ceclor = سیکلور
+fortum = فورٹم
+tazocin = ٹیزوسن
+dalacin c = ڈلاسن سی
+erythrocin = اریتھروسن
+avelox = ایویلوکس
+zyvox = زائیووکس
+nizoral = نائزورل
+diflucan = ڈائفلوکن
+lamisil = لیمیسل
+fasigyn = فیسیجن
+zentel = زینٹل
+vermox = ورموکس
+zovirax = زووائریکس
+tamiflu = ٹیمی فلو
+myrin = مائرن
+rifinah = رفینا
+diamicron = ڈائیامائکرون
+janumet = جینومیٹ
+forxiga = فورزیگا
+daonil = ڈاؤنل
+novorapid = نوورپڈ
+humalog = ہیومالوگ
+insulatard = انسولاٹارڈ
+tresiba = ٹریسیبا
+ozempic = اوزیمپک
+trajenta = ٹراجینٹا
+exforge = ایکسفورج
+co diovan = کو ڈائیووان
+tritace = ٹرائیٹیس
+capoten = کیپوٹن
+natrilix = نیٹریلکس
+lipitor = لپیٹر
+crestor = کریسٹر
+plavix = پلاوکس
+coversyl = کورسل
+dilatrend = ڈائلاٹرینڈ
+isordil = آئسورڈل
+lanoxin = لینوکسن
+entresto = اینٹریسٹو
+symbicort = سمبیکورٹ
+pulmicort = پلمی کورٹ
+claritine = کلیریٹین
+telfast = ٹیلفاسٹ
+phenergan = فینرگن
+benadryl = بینیڈرل
+toplexil = ٹوپلیکسل
+bisolvon = بائسولوون
+solu cortef = سولو کورٹیف
+kenacort = کیناکورٹ
+nasonex = نیزونیکس
+flixonase = فلکسونیز
+avamys = ایوامس
+iberet = آئبیرٹ
+centrum = سینٹرم
+caltrate = کیلٹریٹ
+osteocare = اوسٹیوکیئر
+rivotril = ریوٹرل
+valium = ویلیم
+ativan = ایٹیوان
+prozac = پروزیک
+cipralex = سپرالیکس
+anafranil = اینافرانل
+tryptanol = ٹرپٹانول
+seroquel = سیروکوئل
+risperdal = رسپرڈال
+lamictal = لیمکٹل
+keppra = کیپرا
+tegretol = ٹیگریٹول
+stugeron = اسٹوجرون
+imigran = امیگران
+euthyrox = یوتھائیروکس
+quadriderm = کواڈریڈرم
+elocon = ایلوکون
+benzac = بینزیک
+bactroban = بیکٹروبین
+tobrex = ٹوبریکس
+vigamox = ویگاموکس
+refresh tears = ریفریش ٹیئرز
+otosporin = اوٹوسپورن
+vesicare = ویسی کیئر
+duphaston = ڈوفاسٹن
+primolut n = پریمولٹ این
+cyclogest = سائیکلوجیسٹ
+femara = فیمارا
+zyloric = زائیلورک
+plaquenil = پلاکینل
+daktarin = ڈیکٹیرن
+""")
+PK_TESTS = PK_TESTS + _terms("""
+serum ferritin = سیرم فیریٹن
+iron studies = آئرن اسٹڈیز
+hb electrophoresis = ایچ بی الیکٹروفوریسس
+hcv pcr = ایچ سی وی پی سی آر
+hbv dna = ایچ بی وی ڈی این اے
+anti hbs = اینٹی ایچ بی ایس
+hiv test = ایچ آئی وی ٹیسٹ
+vdrl = وی ڈی آر ایل
+serum calcium = سیرم کیلشیم
+serum magnesium = سیرم میگنیشیم
+serum albumin = سیرم البیومن
+serum bilirubin = سیرم بلی روبن
+sgpt = ایس جی پی ٹی
+alkaline phosphatase = الکلائن فاسفیٹیز
+serum amylase = سیرم ایمائلیز
+serum lipase = سیرم لائپیز
+t3 t4 = ٹی تھری ٹی فور
+free t4 = فری ٹی فور
+prolactin = پرولیکٹن
+fsh = ایف ایس ایچ
+lh = ایل ایچ
+amh = اے ایم ایچ
+semen analysis = سیمن انالیسس
+pap smear = پیپ سمیئر
+urine pregnancy test = یورین پریگنینسی ٹیسٹ
+sputum afb = سپیوٹم اے ایف بی
+genexpert = جین ایکسپرٹ
+mantoux test = مینٹو ٹیسٹ
+troponin i = ٹروپونن آئی
+bnp = بی این پی
+echocardiography = ایکو کارڈیوگرافی
+abpm = اے بی پی ایم
+ncs = این سی ایس
+emg = ای ایم جی
+hrct chest = ایچ آر سی ٹی چیسٹ
+mri spine = ایم آر آئی اسپائن
+dexa scan = ڈیکسا سکین
+mammography = میموگرافی
+fibroscan = فائبرو سکین
+h pylori stool antigen = ایچ پائلوری اسٹول اینٹیجن
+stool occult blood = اسٹول اوکلٹ بلڈ
+urine microalbumin = یورین مائیکرو البیومن
+serum sodium = سیرم سوڈیم
+serum potassium = سیرم پوٹاشیم
+psa = پی ایس اے
+ca 125 = سی اے ون ٹو فائیو
+cea = سی ای اے
+ana = اے این اے
+ra factor = آر اے فیکٹر
+anti ccp = اینٹی سی سی پی
+aso titre = اے ایس او ٹائٹر
+dengue igg igm = ڈینگی آئی جی جی آئی جی ایم
+malaria ict = ملیریا آئی سی ٹی
+ogtt = او جی ٹی ٹی
+c peptide = سی پیپٹائیڈ
+fasting insulin = فاسٹنگ انسولین
+serum cortisol = سیرم کورٹیسول
+coombs test = کومبز ٹیسٹ
+aptt = اے پی ٹی ٹی
+procalcitonin = پروکیلسیٹونن
+ultrasound pelvis = الٹراساؤنڈ پیلوس
+tvs = ٹی وی ایس
+anomaly scan = انامولی سکین
+nt scan = این ٹی سکین
+ctg = سی ٹی جی
+cross match = کراس میچ
+""")
+
+DOSES = _terms("""
+5 mg = پانچ ملی گرام
+10 mg = دس ملی گرام
+20 mg = بیس ملی گرام
+40 mg = چالیس ملی گرام
+75 mg = پچھتر ملی گرام
+250 mg = دو سو پچاس ملی گرام
+500 mg = پانچ سو ملی گرام
+625 = چھ سو پچیس
+500 = پانچ سو
+1000 = ایک ہزار
+""")
+
+DIET = _terms("""
+low salt diet = لو سالٹ ڈائٹ
+low fat diet = لو فیٹ ڈائٹ
+soft diet = سوفٹ ڈائٹ
+liquid diet = لیکوئڈ ڈائٹ
+bed rest = بیڈ ریسٹ
+diet chart = ڈائٹ چارٹ
+""") + _terms("""
+چینی بالکل بند کر دیں
+نمک کم کھائیں
+تلی ہوئی چیزوں سے پرہیز کریں
+گھی اور روغنی کھانے سے پرہیز کریں
+پانی زیادہ پیئیں
+ٹھنڈی چیزوں سے پرہیز کریں
+چاول اور میٹھا کم کھائیں
+مرچ مصالحے والے کھانے نہ کھائیں
+سگریٹ چھوڑ دیں
+بڑا گوشت نہ کھائیں
+دودھ اور دہی کچھ دن نہ لیں
+وزن کم کریں
+""")
+
 # Terms used only in test sentences, never in training (to measure unseen-word spelling).
 HELD_OUT = {
     "endocarditis", "cardiomyopathy", "sinusitis", "glaucoma", "psoriasis", "gout", "leukemia",
@@ -344,11 +766,19 @@ HELD_OUT = {
     "doxycycline", "montelukast", "ferritin", "doppler", "creatinine", "cholecystectomy",
     "tonsillectomy", "cardioversion", "lumbar puncture", "radiotherapy", "cyst", "wheezing",
     "chills", "vertigo", "bloating",
+    # Pakistan lists (round 5)
+    "nuberol", "entamizole", "ulsanic", "novidat", "cefspan", "getryl", "lowplat", "rovista",
+    "montiget", "rigix", "sangobion", "tegral", "deltacortril", "polyfax",
+    "typhidot", "anti hcv", "stool re", "pt inr", "ck mb", "soft diet",
 }
 
 SLOTS = {
-    "SYM": SYMPTOMS, "DIS": DISEASES, "MED": MEDICINES, "FORM": FORMS, "TEST": TESTS,
+    "SYM": SYMPTOMS, "DIS": DISEASES, "MED": MEDICINES + BRANDS, "FORM": FORMS, "TEST": TESTS,
     "PROC": PROCEDURES, "FIND": FINDINGS, "VITAL": VITALS,
+    "BRAND": BRANDS, "PKTEST": PK_TESTS, "DOSE": DOSES, "DIET": DIET,
+    "QTY": _terms("ایک گولی\nآدھی گولی\nدو گولیاں\nایک چمچ\nدو چمچ\nایک کیپسول"),
+    "WHEN": _terms("صبح شام\nصبح دوپہر شام\nصرف رات کو\nدن میں ایک بار\nہر آٹھ گھنٹے بعد\nضرورت پڑنے پر"),
+    "COURSE": _terms("تین دن تک\nپانچ دن تک\nسات دن تک\nدو ہفتے تک\nایک مہینے تک\nہمیشہ کے لیے"),
     "STATE": _terms("""
         high = ہائی
         low = لو
@@ -429,6 +859,27 @@ TEMPLATES = [
     "{MED} اور {MED} ایک ساتھ نہ لیں۔",
     "{MED} کا [dose|ڈوز] کم کر دیں کیونکہ {SYM} ہو رہا ہے۔",
     "{SYM} کے ساتھ {SYM} بھی ہو تو یہ {DIS} ہو سکتا ہے۔",
+    # Pakistan: prescriptions with brand names, local lab tests, diet advice (round 5)
+    "{BRAND} {DOSE} دن میں {FREQ} {TIMING} لیں۔",
+    "{BRAND} کی {QTY} {WHEN}، {COURSE}۔",
+    "{BRAND} {DOSE} اور {BRAND} شروع کریں۔",
+    "{BRAND} بند کر دیں اور اس کی جگہ {BRAND} لیں۔",
+    "ڈاکٹر صاحب، میں نے خود {BRAND} لی تھی لیکن آرام نہیں آیا۔",
+    "ڈاکٹر صاحب، مجھے {BRAND} لکھ دیں، مجھے اس سے فرق پڑتا ہے۔",
+    "{BRAND} کی ضرورت نہیں، صرف {BRAND} کافی ہے۔",
+    "{PKTEST}، {PKTEST} اور {PKTEST} کروائیں۔",
+    "{PKTEST} اور {TEST} خالی پیٹ کروانا ہے۔",
+    "آپ کا {PKTEST} زیادہ آیا ہے، {DIET}۔",
+    "{DIET}، اور {DIET}۔",
+    "آپ کو {DIS} ہے، اس لیے {DIET}۔",
+    "دوائی کے ساتھ ساتھ {DIET}۔",
+    "بچے کو {BRAND} کا [syrup|سیرپ] {QTY} {WHEN} دیں۔",
+    "{BRAND} کا [injection|انجکشن] ابھی لگا دیں۔",
+    "{BRAND} شروع کرنے سے پہلے {PKTEST} کی [report|رپورٹ] دکھائیں۔",
+    "{COURSE} {BRAND} لیں، پھر [follow up|فالو اپ] پر آئیں۔",
+    "اگر {SYM} ہو تو {BRAND} لے لیں، ورنہ نہیں۔",
+    "{PKTEST} میں {DIS} آیا ہے، {BRAND} {DOSE} {WHEN} لیں۔",
+    "{PERSON} {DUR} سے {BRAND} لے رہے ہیں۔",
 ]
 
 EN_TEMPLATES = [
@@ -450,6 +901,11 @@ EN_TEMPLATES = [
     "repeat the {TEST} and send a {TEST}",
     "give one {FORM} of {MED} {TIMING}",
     "is there any family history of {DIS}",
+    "continue {BRAND} and add {BRAND} twice a day",
+    "stop {BRAND} and start {BRAND} after meals",
+    "get {PKTEST} and {PKTEST} done today",
+    "his {PKTEST} is high so start {BRAND}",
+    "advise {DIET} and {DIET}",
 ]
 
 _FIXED = re.compile(r"\[([^|\]]+)\|([^\]]+)\]")
@@ -463,7 +919,7 @@ def _pools(slots, held_out):
     for name, items in slots.items():
         if held_out == "exclude":
             pools[name] = [t for t in items if t[0] not in HELD_OUT]
-        elif held_out == "only" and name in ("SYM", "DIS", "MED", "TEST", "PROC", "FIND"):
+        elif held_out == "only" and name in ("SYM", "DIS", "MED", "TEST", "PROC", "FIND", "BRAND", "PKTEST", "DIET"):
             pools[name] = [t for t in items if t[0] in HELD_OUT]
         else:
             pools[name] = items
@@ -493,7 +949,8 @@ def generate(n, seed=0, exclude=(), held_out="exclude", voice="urd"):
     templates = TEMPLATES if voice == "urd" else EN_TEMPLATES
     pools = _pools(SLOTS if voice == "urd" else EN_SLOTS, held_out)
     if held_out == "only":  # every test sentence must contain at least one held-out term
-        templates = [t for t in templates if any(s in t for s in ("{SYM}", "{DIS}", "{MED}", "{TEST}", "{PROC}"))]
+        templates = [t for t in templates
+                     if any(s in t for s in ("{SYM}", "{DIS}", "{MED}", "{TEST}", "{PROC}", "{BRAND}", "{PKTEST}"))]
     rng, seen, out = random.Random(seed), set(exclude), []
     for _ in range(n * 50):
         label, tts, terms = _fill(rng.choice(templates), rng, pools)
