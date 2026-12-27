@@ -50,6 +50,17 @@ def run_model(name, clips):
     load_s = time.perf_counter() - t0
 
     refs, hyps, audio_s, compute_s, lines = [], [], 0.0, 0.0, []
+    if hasattr(asr, "transcribe_many"):  # cloud models: many clips per request (free-tier call limits)
+        audios = [librosa.load(wav, sr=SAMPLE_RATE, mono=True)[0] for wav, _ in clips]
+        t0 = time.perf_counter()
+        batch_hyps = asr.transcribe_many(audios)
+        compute_s = time.perf_counter() - t0
+        for (wav, ref), audio, hyp in zip(clips, audios, batch_hyps):
+            audio_s += len(audio) / SAMPLE_RATE
+            refs.append(ref)
+            hyps.append(hyp)
+            lines.append(f"### {wav.name}\nREF: {ref}\nHYP: {hyp}\n")
+        clips = []
     for wav, ref in clips:
         audio, _ = librosa.load(wav, sr=SAMPLE_RATE, mono=True)
         t0 = time.perf_counter()

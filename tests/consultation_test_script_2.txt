@@ -1,0 +1,35 @@
+TEST CONSULTATION 2 (typhoid) — read aloud, one line at a time, short pause after each line.
+Best with two people: you read Doctor, someone else reads Patient.
+
+1  Patient: ڈاکٹر صاحب ایک ہفتے سے بخار ہے اور پیٹ میں درد رہتا ہے بھوک بھی نہیں لگتی
+2  Doctor: کیا آپ کو الٹی بھی آتی ہے
+3  Patient: جی دو تین دفعہ الٹی ہوئی ہے میں نے خود panadol لی تھی
+4  Doctor: آپ کا temperature ایک سو دو ہے اور پیٹ کو ہاتھ لگانے سے درد ہوتا ہے
+5  Doctor: یہ typhoid لگ رہا ہے typhidot اور cbc ٹیسٹ کروائیں
+6  Doctor: آپ cefixime چار سو ملی گرام دن میں ایک بار چودہ دن تک لیں
+7  Doctor: بخار کے لیے panadol پانچ سو ضرورت پڑنے پر لیں
+8  Doctor: الٹی کے لیے motilium دس ملی گرام کھانے سے پہلے لیں
+9  Doctor: پانی ابال کر پیئیں اور باہر کا کھانا بالکل نہ کھائیں
+10 Doctor: پورا آرام کریں اور کچھ دن کام پر نہ جائیں
+11 Doctor: اگر بخار تین دن میں کم نہ ہو تو فوراً دوبارہ آئیں
+12 Doctor: ورنہ ایک ہفتے بعد report لے کر آئیں
+
+WHAT THE REVIEW SCREEN SHOULD SHOW  (4B = only the 4B model should find it)
+
+Complaints:  fever, abdominal pain, vomiting, loss of appetite
+Findings:    temperature 102, pain when the abdomen is touched   (4B)
+Vitals:      Temp 102   (4B)
+Diagnosis:   typhoid
+Medicines:   Cefixime 400 mg · once a day, for 14 days
+             Panadol 500 · when needed
+             Motilium 10 mg · before meals
+Tests:       Typhidot, CBC
+Diet:        پانی ابال کر پیئیں
+             باہر کا کھانا بالکل نہ کھائیں   (4B)
+Rest:        پورا آرام کریں
+             کچھ دن کام پر نہ جائیں   (4B)
+Follow-up:   فوراً دوبارہ آئیں  (if fever not down in 3 days)
+             ایک ہفتے بعد report لے کر آئیں
+
+After "End consultation" wait 40-70 seconds ("Preparing prescription…").
+Also check the 4B did not add anything wrong.

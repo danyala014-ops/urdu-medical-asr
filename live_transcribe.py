@@ -11,6 +11,11 @@ Usage:
     python live_transcribe.py --list-devices   # show available microphones and exit
     python live_transcribe.py --file clip.wav  # simulate live input from a file (real-time pace)
     python live_transcribe.py --no-lm          # skip the cardiology LM
+    python live_transcribe.py --no-speakers    # don't label lines as Doctor/Patient
+
+Doctor/Patient labels: after the doctor has registered their voice once (python speakers.py),
+every line is labelled "Doctor:" or "Patient:" ("?:" when too short to tell), on screen and in
+transcript.txt, so medicines/tests can later be taken from the doctor's lines only.
 
 How it works: Silero VAD splits the audio stream into utterances. While you speak,
 the current utterance is re-transcribed every PARTIAL_EVERY_S seconds and shown as a
@@ -43,6 +48,7 @@ from silero_vad import load_silero_vad
 
 from asr_engine import DEFAULT_LM_PATH, SAMPLE_RATE, load_asr
 from microphones import choose_device, list_input_devices, print_devices
+import speakers
 
 FRAME = 512                  # Silero VAD frame size at 16 kHz (32 ms)
 SPEECH_PROB = 0.5            # VAD prob to start an utterance
@@ -153,6 +159,14 @@ def main():
     # The others show a status line instead.
     live_preview = model == "medasr"
     vad = load_silero_vad()
+    labeler = None
+    if "--no-speakers" not in args:
+        if speakers.is_registered():
+            print("loading speaker model (Doctor/Patient labels)...", flush=True)
+            labeler = speakers.SpeakerLabeler()
+        else:
+            print("tip: register the doctor's voice once with  python speakers.py  "
+                  "to label lines as Doctor/Patient", flush=True)
 
     # Each session gets a folder: transcript.txt plus one wav/txt pair per finalized line,
     # which later become (corrected) training/evaluation data.
@@ -177,8 +191,13 @@ def main():
         text = asr.transcribe(audio)
         latencies.append(time.perf_counter() - t0)
         if text:
-            display.final(text)
-            out.write(text + "\n")
+            if labeler:
+                role, _ = labeler.label(audio)
+                display.final(f"{role}: {text}")
+                out.write(f"{role}: {text}\n")
+            else:
+                display.final(text)
+                out.write(text + "\n")
             out.flush()
             stem = session_dir / f"utt_{len(latencies):03d}"
             sf.write(stem.with_suffix(".wav"), audio, SAMPLE_RATE)

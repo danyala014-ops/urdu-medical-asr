@@ -19,7 +19,7 @@ silero-vad==6.2.3
 
 # --- per model ---
 onnxruntime==1.30.0       # omni-ft (our fine-tune), omni, omni-urdu, omni-1b, omni-1b-urdu
-sherpa-onnx==1.13.8       # parakeet, dolphin-*, whisper-*-urdu (int8 ONNX)
+sherpa-onnx==1.13.8       # Doctor/Patient labels (speakers.py); parakeet, dolphin-*, whisper-*-urdu (int8 ONNX)
 
 # pyctcdecode (medasr with the cardiology LM, lm/cath_lm.pkl.gz) declares numpy<2 but works
 # fine with numpy 2, so it is installed separately with --no-deps (command at the top).

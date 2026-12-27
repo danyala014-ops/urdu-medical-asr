@@ -27,3 +27,22 @@ lm/
 
 # Own voice test recordings (private)
 tests/own_voice_medical/
+tests/own_voice_medical_2/
+
+# Doctor voiceprint (speakers.py; personal data, never publish)
+voices/
+tests/pakistan_rx_*/
+
+# show_urdu.py output (view of private transcripts)
+urdu_view.html
+
+# Real consultations used to test prescription extraction (private)
+tests/rx_cases_private.json
+
+# YouTube audio for the real-speech dataset (copyrighted; never publish)
+data_yt
+logs/
+
+# Hand-corrected YouTube test sets (correct_test_set.py): YouTube audio, not ours to publish
+tests/youtube_heldout/
+tests/youtube_terms/

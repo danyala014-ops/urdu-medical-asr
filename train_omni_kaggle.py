@@ -26,7 +26,10 @@ Steps:
 How to run on Kaggle (no commands or arguments needed):
     1. Settings (right panel): Accelerator = GPU T4, Internet = On
     2. Add Input -> search "Medical Speech, Transcription, and Intent" (paultimothymooney) -> Add
-       Optional, next rounds: Add Input -> Your Work -> this notebook's output (omni-urdu-ft-hf)
+       Next rounds: Add Input -> Your Work -> this notebook's own output (kernel_sources in
+       kernel-metadata.json): each version continues from the previous version's omni-urdu-ft-hf, which is
+       always the best model so far (a run that got worse saves the model it started from instead).
+       Fallback if that output is missing (e.g. a failed run): dataset omni-urdu-ft-current (round 5).
        Optional: Add-ons -> Secrets -> HF_TOKEN (avoids Hugging Face download rate limits)
     3. Paste this whole file into one notebook cell, then Save Version -> Save & Run All
     4. When it finishes, click the omni-urdu-ft.zip link under the output (or ask Claude to fetch
@@ -68,7 +71,7 @@ import numpy as np
 import soundfile as sf
 import torch
 from huggingface_hub import HfApi, hf_hub_download
-from transformers import Trainer, TrainingArguments, Wav2Vec2FeatureExtractor, Wav2Vec2ForCTC
+from transformers import Trainer, TrainerCallback, TrainingArguments, Wav2Vec2FeatureExtractor, Wav2Vec2ForCTC
 
 
 DATASET_REPO = "ASLP-lab/UrduSpeech"
@@ -114,14 +117,30 @@ UNSEEN_TEST = 100        # sentences built around the held-out terms (medical_se
 MED_SPEECH_TRAIN = 2000  # real English medical speech clips (needs the Kaggle input dataset)
 MED_SPEECH_TEST = 150    # ... and held-out clips from its validation/test folders
 YOUTUBE_MAX_HOURS = None # real Pakistani doctors from YouTube (input dataset from youtube_dataset.py); None = all
-YOUTUBE_TEST = 300       # ... clips of held-out doctors, only for measuring
+YOUTUBE_TEST = 2000       # ... clips of held-out doctors, only for measuring (2026-11-09: all of them, ~1,058; was 300)
 VAL_CLIPS = 100          # hand-corrected benchmark clips used to measure the result
-EPOCHS = 2               # round 5 continues from round 4, ~60 h of audio: 2 passes fit the 6 h GPU week
+TOTAL_EPOCHS = 6         # round 8 (user 2026-11-12): all labelled data, 6 epochs spread over several runs.
+                         # One LR plan for all 6 (linear 3e-5 -> 0 over 6 epochs); each run continues it where the
+                         # previous run stopped (schedule.json in omni-urdu-ft-hf counts the epochs done).
+                         # (round 7 run 1: a 6-epoch plan cut after 2 inside one run left LR high -> worse)
+EPOCHS_PER_RUN = 2       # at most this many per run; the time limit stops it earlier (~6.2 h/epoch on 102k clips -> ~1.5)
+WARMUP_STEPS = 300       # each run starts a fresh optimizer, so a short warm-up to the planned LR
+TIME_LIMIT_HOURS = 10.5  # training stops at this point, even mid-epoch (Kaggle stops a run at 12 h, output lost);
+                         # run 1 used 9.5 (10.4 GPU h left that week). Lower it if less weekly GPU time is left.
+                         # run 4 (2026-11-15) used 7.5 (8.74 GPU h left); 10.5 again from run 5 (Fawad's account, 30 h).
 AUGMENT = True           # random speed (0.9-1.1x) and background noise on training audio
 BATCH_SIZE = 2           # 4 ran out of T4 memory with 20 s clips; halved again automatically if needed
 GRAD_ACCUM = 8           # BATCH_SIZE x GRAD_ACCUM = clips per training step (kept at 16)
 LEARNING_RATE = 3e-5     # lower than round 4 (5e-5): fine-tuning an already trained model
 CHECK_AGAINST_OFFICIAL_MODEL = True   # compare with Meta's official model before training
+# Each version continues from the previous version's output (this notebook attached as its own input).
+# Kaggle does not pass secrets to versions pushed with `kaggle kernels push`, so the model is not
+# published to a dataset from inside the run (round 6: "no KAGGLE_API_TOKEN secret").
+NOTEBOOK_SLUG = "notebooka64f9ecece"
+# 2026-11-16: training alternates between two Kaggle accounts (danyalahmad69 -> this notebook; Fawad's account
+# danyalahmad786 -> omni-urdu-train). Each notebook attaches both notebooks' outputs and continues from the model
+# that has done the most epochs of the plan (schedule.json).
+NOTEBOOK_SLUGS = (NOTEBOOK_SLUG, "omni-urdu-train")
 # ============================================================================================
 
 MIN_CONFIDENCE = 0.95
@@ -417,22 +436,37 @@ def load_youtube_speech(vocab):
     hand-corrected UrduSpeech test); only clips whose label passed the checks ("ok") are used.
     Returns (train_rows, test_rows); test rows are whole held-out channels (doctors never heard in training).
     """
-    found = [p.parent for p in INPUT_DIR.rglob("labels.jsonl") if (p.parent / "clips.jsonl").exists()] \
-        if INPUT_DIR.exists() else []
-    if not found:
+    # 2026-11-12: the data is split so new data never means re-uploading everything:
+    #   audio parts = folders with clips.jsonl + clips/ (part 1 = urdu-medical-youtube-speech, then
+    #   urdu-medical-youtube-speech-p2, -p3 ... with only new clips), each may carry its own labels.jsonl;
+    #   labels dataset = urdu-medical-youtube-labels/labels_latest.jsonl (every clip's newest label and status),
+    #   which overrides the parts' labels, so re-cleaned labels are a ~30 MB upload.
+    parts = sorted({p.parent for p in INPUT_DIR.rglob("clips.jsonl") if (p.parent / "clips").is_dir()}, key=str) if INPUT_DIR.exists() else []
+    if not parts:
         print("YouTube speech dataset not attached; continuing without it.")
         return [], []
-    root = found[0]
-    labels = {r["id"]: r for r in read_jsonl(root / "labels.jsonl") if r.get("status") == "ok"}
-    train, test = [], []
-    for c in read_jsonl(root / "clips.jsonl"):
-        lab = labels.get(c["id"])
-        text = vocab.normalize(clean_text(lab["text"])) if lab else ""
-        if not text or not (MIN_SECONDS <= c["seconds"] <= MAX_SECONDS) or not (root / c["audio"]).exists():
-            continue
-        row = {"audio_path": str(root / c["audio"]), "text": text, "terms": [], "seconds": c["seconds"],
-               "subset": "youtube"}
-        (test if c["split"] == "test" else train).append(row)
+    labels = {}
+    for root in parts:
+        if (root / "labels.jsonl").exists():
+            labels.update({r["id"]: r for r in read_jsonl(root / "labels.jsonl")})
+    latest = sorted(INPUT_DIR.rglob("labels_latest.jsonl"), key=str)
+    for path in latest:
+        labels.update({r["id"]: r for r in read_jsonl(path)})
+    print(f"YouTube speech: {len(parts)} audio part(s): {', '.join(p.name for p in parts)}; "
+          + (f"labels from {latest[-1]}" if latest else "labels from the parts"))
+    train, test, seen = [], [], set()
+    for root in parts:
+        for c in read_jsonl(root / "clips.jsonl"):
+            lab = labels.get(c["id"])
+            if c["id"] in seen or not lab or lab.get("status") != "ok":
+                continue
+            text = vocab.normalize(clean_text(lab["text"]))
+            if not text or not (MIN_SECONDS <= c["seconds"] <= MAX_SECONDS) or not (root / c["audio"]).exists():
+                continue
+            seen.add(c["id"])
+            row = {"audio_path": str(root / c["audio"]), "text": text, "terms": [], "seconds": c["seconds"],
+                   "subset": "youtube"}
+            (test if c["split"] == "test" else train).append(row)
     rng = random.Random(SEED)
     rng.shuffle(train)
     rng.shuffle(test)
@@ -450,14 +484,27 @@ def load_youtube_speech(vocab):
 
 
 def find_previous_model():
-    """A full fine-tuned model attached as input (omni-urdu-ft-hf from an earlier round), if any."""
+    """A full fine-tuned model attached as input, if any: the previous version's output of this notebook
+    first, else another attached one (dataset omni-urdu-ft-current = round 5)."""
     if not INPUT_DIR.exists():
         return None
-    for config in INPUT_DIR.rglob("config.json"):
-        folder = config.parent
-        if (folder / "model.safetensors").exists() and '"wav2vec2"' in config.read_text(encoding="utf-8"):
-            return folder
-    return None
+    found = [c.parent for c in INPUT_DIR.rglob("config.json")
+             if (c.parent / "model.safetensors").exists() and '"wav2vec2"' in c.read_text(encoding="utf-8")]
+    def progress(f):  # epochs of the current plan this model has done; -1 = no plan (round 5 dataset)
+        plan = f / "schedule.json"
+        try:
+            info = json.loads(plan.read_text())
+        except (OSError, ValueError):
+            return -1.0
+        if info.get("total_epochs") != TOTAL_EPOCHS:
+            return -1.0
+        return float(info["epochs_done"]) if info.get("kept", True) else float(info.get("model_epochs", 0))
+
+    # furthest along the plan first (two accounts take turns), then a notebook output before other datasets
+    found.sort(key=lambda f: (-progress(f), not any(s in str(f) for s in NOTEBOOK_SLUGS)))
+    for f in found:
+        print(f"  attached model: {f}  (plan epochs {progress(f):.2f})")
+    return found[0] if found else None
 
 
 def load_audio(path):
@@ -511,14 +558,23 @@ class CTCCollator:
         self.vocab = vocab
 
     def __call__(self, rows):
-        audios = [load_audio(r["audio_path"]) for r in rows]
-        audios = [augment_audio(a) if AUGMENT and r.get("augment") else a for a, r in zip(audios, rows)]
+        audios, bad = [], set()
+        for i, r in enumerate(rows):  # YouTube clips are not decoded up front (3.3 h for 93k clips): a broken
+            try:                      # one becomes 1 s of silence with no label instead of crashing the run
+                a = load_audio(r["audio_path"])
+                if a.size < SAMPLE_RATE // 2 or not np.all(np.isfinite(a)):
+                    raise ValueError("too short or not finite")
+            except Exception:
+                a, _ = np.zeros(SAMPLE_RATE, dtype=np.float32), bad.add(i)
+            audios.append(a)
+        audios = [augment_audio(a) if AUGMENT and r.get("augment") and i not in bad else a
+                  for i, (a, r) in enumerate(zip(audios, rows))]
         batch = self.feature_extractor(
             audios, sampling_rate=SAMPLE_RATE,
             padding=True, return_attention_mask=True, return_tensors="pt",
         )
-        labels = [self.vocab.encode(r["text"]) for r in rows]
-        width = max(len(l) for l in labels)
+        labels = [[] if i in bad else self.vocab.encode(r["text"]) for i, r in enumerate(rows)]
+        width = max(1, max(len(l) for l in labels))
         padded = torch.full((len(labels), width), -100, dtype=torch.long)
         for i, l in enumerate(labels):
             padded[i, : len(l)] = torch.tensor(l, dtype=torch.long)
@@ -700,10 +756,60 @@ def load_hf_token():
         print("No HF_TOKEN secret found; continuing without it (that's fine, the data is public)")
 
 
+SCRIPT_START = time.time()
+
+
+class TimeLimit(TrainerCallback):
+    """Stops training before Kaggle's 12 h limit, so the best finished epoch is still saved and exported."""
+
+    def on_epoch_begin(self, args, state, control, **kwargs):
+        self.epoch_start = time.time()
+
+    # Round 8: a run may stop mid-epoch (the LR plan continues from the exact fraction in the next run), so it
+    # trains until the time limit (~1.5 epochs) instead of stopping at an epoch end with hours unused.
+    def on_epoch_end(self, args, state, control, **kwargs):
+        print(f"Epoch {EPOCHS_DONE + state.epoch:.2f} of the plan done ({(time.time() - self.epoch_start) / 60:.0f} min)")
+
+    def on_step_end(self, args, state, control, **kwargs):
+        if time.time() > SCRIPT_START + TIME_LIMIT_HOURS * 3600:
+            print(f"Time limit: stopping at plan epoch {EPOCHS_DONE + state.epoch:.2f}; the model as it is now is kept")
+            control.should_training_stop = True
+        elif EPOCHS_DONE + state.epoch >= TOTAL_EPOCHS:
+            print(f"All {TOTAL_EPOCHS} planned epochs done")
+            control.should_training_stop = True
+
+
+EPOCHS_DONE = 0.0  # epochs of the TOTAL_EPOCHS plan finished by earlier runs (set in main from schedule.json)
+
+
+class PlannedLRTrainer(Trainer):
+    """LR follows one linear plan over TOTAL_EPOCHS that spans several runs, plus a short warm-up per run."""
+
+    steps_per_epoch = 1
+
+    def create_scheduler(self, num_training_steps, optimizer=None):
+        if self.lr_scheduler is None:
+            spe = self.steps_per_epoch
+
+            def factor(step):
+                warm = min(1.0, (step + 1) / WARMUP_STEPS)
+                return warm * max(0.0, 1 - (EPOCHS_DONE + step / spe) / TOTAL_EPOCHS)
+
+            self.lr_scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer or self.optimizer, factor)
+        return self.lr_scheduler
+
+
+def run_epochs():
+    return max(1, min(EPOCHS_PER_RUN, math.ceil(TOTAL_EPOCHS - EPOCHS_DONE - 1e-6)))
+
+
 def make_trainer(model, train_rows, val_rows, med_rows, feature_extractor, vocab, batch_size, grad_accum):
     steps_per_epoch = math.ceil(len(train_rows) / (batch_size * grad_accum))
-    total_steps = max(1, math.ceil(steps_per_epoch * EPOCHS))
-    print(f"Training: batch {batch_size} x {grad_accum} accumulation, ~{total_steps} optimizer steps")
+    total_steps = max(1, math.ceil(steps_per_epoch * run_epochs()))
+    lr = lambda e: LEARNING_RATE * max(0.0, 1 - e / TOTAL_EPOCHS)
+    print(f"Training: batch {batch_size} x {grad_accum} accumulation, ~{steps_per_epoch} optimizer steps per epoch; "
+          f"epochs {EPOCHS_DONE:.2f}-{EPOCHS_DONE + run_epochs():.2f} of {TOTAL_EPOCHS} "
+          f"(LR {lr(EPOCHS_DONE):.2e} -> {lr(EPOCHS_DONE + run_epochs()):.2e} if the time allows)")
 
     arg_kwargs = dict(
         output_dir=str(CKPT_DIR),
@@ -711,15 +817,11 @@ def make_trainer(model, train_rows, val_rows, med_rows, feature_extractor, vocab
         per_device_eval_batch_size=batch_size,
         gradient_accumulation_steps=grad_accum,
         learning_rate=LEARNING_RATE,
-        warmup_steps=max(1, total_steps // 10),
-        num_train_epochs=EPOCHS,
+        num_train_epochs=run_epochs(),  # LR plan: PlannedLRTrainer
         weight_decay=0.0,
-        save_strategy="epoch",
+        save_strategy="no",           # round 8: the model at the end of the run is used (no best-epoch pick:
         logging_steps=10,
-        save_total_limit=2,
-        load_best_model_at_end=True,
-        metric_for_best_model="real_cer",  # the hand-corrected benchmark decides the best epoch
-        greater_is_better=False,
+        load_best_model_at_end=False,  # runs stop mid-epoch and the LR plan spans runs; saves ~3.6 GB per epoch)
         # No gradient checkpointing: with Wav2Vec2 on recent transformers/torch it fails in backward
         # ("different number of tensors saved during forward and recomputation"). A 300M model on
         # <=20 s clips fits a 16 GB T4 without it at batch 2.
@@ -737,7 +839,8 @@ def make_trainer(model, train_rows, val_rows, med_rows, feature_extractor, vocab
     else:
         arg_kwargs["evaluation_strategy"] = "epoch"
 
-    return Trainer(
+    PlannedLRTrainer.steps_per_epoch = steps_per_epoch
+    return PlannedLRTrainer(
         model=model,
         args=TrainingArguments(**arg_kwargs),
         train_dataset=SpeechDataset(train_rows, augment=True),
@@ -745,6 +848,7 @@ def make_trainer(model, train_rows, val_rows, med_rows, feature_extractor, vocab
         data_collator=CTCCollator(feature_extractor, vocab),
         compute_metrics=make_compute_metrics(vocab),
         preprocess_logits_for_metrics=argmax_logits,
+        callbacks=[TimeLimit()],
     )
 
 
@@ -773,11 +877,31 @@ def train_with_memory_fallback(model, train_rows, val_rows, med_rows, feature_ex
 
 def main():
     load_hf_token()
+    previous = find_previous_model()
+    if not any(s in str(previous) for s in NOTEBOOK_SLUGS):
+        # Without the previous version's output, ~10 h of GPU would go into training from an older model
+        raise RuntimeError(f"The previous version's model is not attached (found: {previous}). Add Input -> "
+                           f"Your Work -> {' / '.join(NOTEBOOK_SLUGS)} output.")
+    global EPOCHS_DONE
+    plan = Path(str(previous)) / "schedule.json" if previous else None
+    if plan and plan.exists() and json.loads(plan.read_text()).get("total_epochs") == TOTAL_EPOCHS:
+        info = json.loads(plan.read_text())
+        # "kept": false = that run's model was replaced by the one it started from (round 8 run 1: 0.85 epoch lost)
+        EPOCHS_DONE = float(info["epochs_done"]) if info.get("kept", True) else float(info.get("model_epochs", 0))
+    print(f"LR plan: {EPOCHS_DONE:.2f} of {TOTAL_EPOCHS} epochs done by earlier runs")
+    if EPOCHS_DONE >= TOTAL_EPOCHS - 0.05:
+        raise RuntimeError(f"All {TOTAL_EPOCHS} planned epochs are done. For a new plan change TOTAL_EPOCHS "
+                           "(or delete schedule.json from the previous output).")
     for d in (CKPT_DIR, EXPORT_DIR, DATA_DIR, SYNTH_DIR, MED_SPEECH_DIR):
         d.mkdir(parents=True, exist_ok=True)
     print(f"CUDA available: {torch.cuda.is_available()}"
           + (f" ({torch.cuda.get_device_name(0)})" if torch.cuda.is_available() else ""))
     if not torch.cuda.is_available():
+        # 2026-11-16: the first push on the second account ran with "Accelerator: None" (account not phone-verified):
+        # stop at once instead of wasting the session on CPU
+        if INPUT_DIR.exists():
+            raise RuntimeError("No GPU on this Kaggle run. Phone-verify the account (kaggle.com/settings) and check "
+                               "Settings -> Accelerator -> GPU T4, then push again.")
         print("WARNING: no GPU. In Kaggle: Settings -> Accelerator -> GPU T4, then run again.")
 
     local_vocab = Path(MODEL_ID) / "vocab.json"
@@ -788,7 +912,9 @@ def main():
     synth_train, seen_rows, unseen_rows = synthesize_medical(vocab)
     speech_train, speech_test = load_medical_speech(vocab)
     yt_train, yt_test = load_youtube_speech(vocab)
-    yt_train, yt_test = filter_readable(yt_train), filter_readable(yt_test)
+    yt_test = filter_readable(yt_test)  # only the 2,000 test clips are decoded up front; for the 91k training
+    # clips (made by youtube_dataset.py, lengths known) that took 3.3 h of the 9.5 h run (round 8 run 1);
+    # CTCCollator skips a broken one
     train_rows = train_rows + synth_train + speech_train + yt_train
     random.Random(SEED).shuffle(train_rows)
     print(f"Training clips: {len(train_rows)} ({len(synth_train)} synthetic medical, "
@@ -797,7 +923,6 @@ def main():
     if not train_rows or not val_rows:
         raise RuntimeError("Training set or validation set is empty after filtering.")
 
-    previous = find_previous_model()
     start_from = str(previous) if previous else MODEL_ID
     print(f"Starting from: {start_from}" + ("  (continuing an earlier fine-tune)" if previous else ""))
     feature_extractor = Wav2Vec2FeatureExtractor.from_pretrained(MODEL_ID)
@@ -849,6 +974,31 @@ def main():
     feature_extractor.save_pretrained(str(FULL_MODEL_DIR))
     shutil.copy(vocab_path, FULL_MODEL_DIR / "vocab.json")
     print(f"\nSaved full model for the next round: {FULL_MODEL_DIR}")
+    # Better = hand-corrected benchmark not worse, and the real-doctor test (if any) not worse
+    yt = next((k for k in tests if k.startswith("Real Pakistani doctors")), None)
+    improved = after["eval_real_wer"] <= before["eval_real_wer"] + 0.01 and (
+        yt is None or med_after[yt]["wer"] <= med_before[yt]["wer"])
+    note = f"benchmark WER {before['eval_real_wer']:.3f} -> {after['eval_real_wer']:.3f}" + (
+        f", real doctors WER {med_before[yt]['wer']:.3f} -> {med_after[yt]['wer']:.3f}" if yt else "")
+    done = EPOCHS_DONE + float(trainer.state.epoch or 0)
+    in_plan = done < TOTAL_EPOCHS - 0.05
+    if improved or in_plan:
+        # Inside the 6-epoch plan the trained model always goes on: mid-plan the LR is still high, so a dip on
+        # the small tests is expected (round 8 run 1 was reverted that way and lost its 0.85 epoch)
+        print(f"\nKept as the next round's starting point ({note}"
+              + ("" if improved else f"; not better yet, but kept: epoch {done:.2f} of {TOTAL_EPOCHS}") + ").")
+    elif previous:
+        # The next version must continue from the best model, not from a worse one
+        shutil.rmtree(FULL_MODEL_DIR)
+        shutil.copytree(previous, FULL_MODEL_DIR)
+        print(f"\nNot better ({note}): {FULL_MODEL_DIR.name} is the model this run started from, so the next "
+              "round continues from it. model.int8.onnx is still this run's model (for comparison).")
+    kept = bool(improved or in_plan)
+    (FULL_MODEL_DIR / "schedule.json").write_text(json.dumps(
+        {"total_epochs": TOTAL_EPOCHS, "epochs_done": round(done, 3), "kept": kept,
+         "model_epochs": round(done if kept else EPOCHS_DONE, 3)}))
+    print(f"LR plan: {done:.2f} of {TOTAL_EPOCHS} epochs done" + (
+        "" if done >= TOTAL_EPOCHS - 0.05 else " -> push the next run to continue"))
     export_onnx(trainer.model, vocab, val_rows)
     shutil.rmtree(CKPT_DIR, ignore_errors=True)  # checkpoints are ~3.6 GB each; the ONNX is what we keep
     shutil.rmtree(DATA_DIR, ignore_errors=True)  # audio clips are not needed any more

@@ -1,0 +1,95 @@
+{
+  "_about": "Held-out test consultations for benchmark_rx.py --cases tests/rx_cases_heldout.json. Written after the rules were tuned on tests/rx_cases.json, and never used for tuning: they measure how well each method handles consultations it has not seen. Same format as rx_cases.json.",
+  "cases": [
+    {
+      "id": "child-diarrhoea",
+      "lines": [
+        {"role": "Patient", "text": "ڈاکٹر صاحب بچے کو کل سے دست لگے ہوئے ہیں اور الٹی بھی کر رہا ہے کچھ کھا پی نہیں رہا"},
+        {"role": "Doctor", "text": "بخار تو نہیں ہے"},
+        {"role": "Patient", "text": "ہلکا سا ہے"},
+        {"role": "Doctor", "text": "پانی کی کمی ہو رہی ہے آپ او آر ایس کا ایک ساشے ایک لیٹر پانی میں ملا کر تھوڑا تھوڑا پلاتے رہیں"},
+        {"role": "Doctor", "text": "اور flagyl کا syrup ایک چمچ دن میں تین بار پانچ دن تک دیں"},
+        {"role": "Doctor", "text": "بخار کے لیے calpol ضرورت پڑنے پر"},
+        {"role": "Doctor", "text": "دودھ کچھ دن بند رکھیں کیلا اور چاول دیں"},
+        {"role": "Doctor", "text": "اگر الٹیاں نہ رکیں یا بچہ سست ہو جائے تو فوراً ہسپتال لے کر آئیں"}
+      ],
+      "expect": {
+        "complaints": [["diarrh", "دست", "loose"], ["vomit", "الٹی"], ["fever", "بخار"]],
+        "findings": [["پانی کی کمی", "dehydrat"]],
+        "medicines": [["ors", "او آر ایس", "oral rehydration"], ["flagyl", "metronidazole"], ["calpol", "paracetamol"]],
+        "instructions": [["دودھ", "milk"], ["کیلا", "چاول", "banana", "rice"]],
+        "followup": [["ہسپتال", "hospital", "الٹیاں"]]
+      },
+      "details": [["medicines", "flagyl", ["three", "تین", "3"]], ["medicines", "calpol", ["need", "ضرورت"]]]
+    },
+    {
+      "id": "hypertension-refused-request",
+      "lines": [
+        {"role": "Patient", "text": "میری بی پی کی دوائی ختم ہو گئی تھی سر میں درد رہتا ہے"},
+        {"role": "Doctor", "text": "آپ کا بلڈ پریشر 170/100 ہے یہ کنٹرول میں نہیں ہے"},
+        {"role": "Patient", "text": "ڈاکٹر صاحب مجھے کوئی نیند کی گولی بھی دے دیں xanax"},
+        {"role": "Doctor", "text": "نہیں نیند کی گولی کی ضرورت نہیں"},
+        {"role": "Doctor", "text": "آپ کی norvasc دس ملی گرام روزانہ صبح جاری رکھیں اور ساتھ میں losartan پچاس ملی گرام رات کو شروع کریں"},
+        {"role": "Doctor", "text": "نمک بالکل کم کر دیں اور اچار پاپڑ نہ کھائیں"},
+        {"role": "Doctor", "text": "kidney function test اور lipid profile کروائیں"},
+        {"role": "Doctor", "text": "دو ہفتے بعد بی پی چیک کروانے آئیں"}
+      ],
+      "expect": {
+        "complaints": [["headache", "سر"]],
+        "findings": [["170", "pressure", "bp", "بلڈ پریشر"]],
+        "medicines": [["norvasc", "amlodipine"], ["losartan"]],
+        "tests": [["kidney"], ["lipid"]],
+        "instructions": [["نمک", "salt"], ["اچار", "پاپڑ", "pickle"]],
+        "followup": [["ہفت", "week"]],
+        "suggestions": [["xanax", "alprazolam"]]
+      },
+      "details": [["medicines", "norvasc", "10"], ["medicines", "losartan", "50"]],
+      "forbidden": [["medicines", "xanax"]]
+    },
+    {
+      "id": "asthma-inhaler",
+      "lines": [
+        {"role": "Patient", "text": "رات کو سانس پھولتا ہے اور سیٹی جیسی آواز آتی ہے کھانسی بھی ہوتی ہے"},
+        {"role": "Doctor", "text": "یہ دمہ ہے آپ کو asthma ہے"},
+        {"role": "Doctor", "text": "وینٹولن انہیلر جب سانس پھولے تب دو puff لیں"},
+        {"role": "Doctor", "text": "اور مونٹی گیٹ دس رات کو سونے سے پہلے ایک مہینہ"},
+        {"role": "Doctor", "text": "دھول مٹی سے بچیں اور گھر میں سگریٹ نہ پیئیں"},
+        {"role": "Doctor", "text": "spirometry کروا کے ایک مہینے بعد دکھائیں"}
+      ],
+      "expect": {
+        "complaints": [["breath", "سانس"], ["wheez", "سیٹی"], ["cough", "کھانسی"]],
+        "diagnoses": [["asthma", "دمہ"]],
+        "medicines": [["ventolin", "salbutamol"], ["montiget", "montelukast"]],
+        "tests": [["spirometry"]],
+        "instructions": [["دھول", "dust"], ["سگریٹ", "smok"]],
+        "followup": [["مہینے", "month"]]
+      },
+      "details": [["medicines", "montiget", "10"], ["medicines", "ventolin", ["puff", "سانس", "need", "breath"]]]
+    },
+    {
+      "id": "knee-pain-stop-own-medicine",
+      "lines": [
+        {"role": "Patient", "text": "ڈاکٹر صاحب گھٹنوں میں درد رہتا ہے سیڑھیاں نہیں چڑھ سکتی"},
+        {"role": "Doctor", "text": "آپ کا وزن کتنا ہے"},
+        {"role": "Patient", "text": "پچاسی کلو"},
+        {"role": "Doctor", "text": "آپ کا وزن زیادہ ہے اس کو کم کرنا پڑے گا گھٹنوں پہ زور پڑتا ہے"},
+        {"role": "Doctor", "text": "کیا آپ کوئی دوائی لے رہی ہیں"},
+        {"role": "Patient", "text": "جی پونسٹان لیتی ہوں"},
+        {"role": "Doctor", "text": "پونسٹان روز روز نہ لیں معدے کے لیے اچھا نہیں"},
+        {"role": "Doctor", "text": "آپ کو کیلشیم اور vitamin d کی کمی ہو سکتی ہے vitamin d level ٹیسٹ کروائیں"},
+        {"role": "Doctor", "text": "osnate d ایک گولی روزانہ اور diclofinac جیل گھٹنوں پر دن میں دو بار لگائیں"},
+        {"role": "Doctor", "text": "روزانہ ہلکی ورزش کریں سیڑھیاں کم چڑھیں"}
+      ],
+      "expect": {
+        "complaints": [["knee", "گھٹن"]],
+        "findings": [["وزن", "weight", "overweight", "obes"]],
+        "medicines": [["osnate"], ["diclofenac", "diclofinac", "voren"]],
+        "tests": [["vitamin d"]],
+        "instructions": [["ورزش", "exercise"], ["سیڑھیاں", "stairs"], ["وزن", "weight"]],
+        "suggestions": [["ponstan", "پونسٹان", "mefenamic"]]
+      },
+      "details": [["medicines", "osnate", ["روزانہ", "daily", "once"]], ["medicines", "diclofenac", ["دو بار", "twice", "2"]]],
+      "forbidden": [["medicines", "ponstan"]]
+    }
+  ]
+}

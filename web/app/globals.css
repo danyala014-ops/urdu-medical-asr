@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+/* Monochrome, like the wireframes: black actions, grey surfaces, dashed groups. */
+:root {
+  --bg: #f6f6f4;
+  --surface: #ffffff;
+  --muted: #ececea;
+  --line: #d4d4d0;
+  --ink: #161616;
+  --ink-2: #5c5c58;
+  --ink-3: #8b8b86;
+  --accent: #161616;
+  --accent-ink: #ffffff;
+  --rec: #d92d20;
+  --ok: #157f3b;
+  --warn: #b54708;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-rec: var(--rec);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --font-urdu: "Noto Nastaliq Urdu", "Noto Naskh Arabic", "Noto Sans Arabic", serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+/* Urdu + English transcript text: Nastaliq needs generous line height. */
+.urdu {
+  font-family: "Noto Nastaliq Urdu", "Noto Naskh Arabic", var(--font-sans);
+  line-height: 2.3;
+  unicode-bidi: plaintext;
+}
+
+/* Urdu in form fields: Naskh fits a single-line input (Nastaliq is too tall). */
+.urdu-input {
+  font-family: "Noto Naskh Arabic", var(--font-sans);
+  unicode-bidi: plaintext;
+}
+
+@keyframes pulse-bar {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+
+@page {
+  size: A4;
+  margin: 10mm;
+}
+
+@media print {
+  body { background: #fff; }
+  .slip { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .no-print { display: none !important; }
+}

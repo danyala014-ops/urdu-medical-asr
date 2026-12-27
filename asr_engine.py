@@ -208,6 +208,214 @@ class WhisperAPI:
         return " ".join(t for t in texts if t)
 
 
+GEMINI_PROMPT = """Transcribe this audio verbatim. The speakers are Pakistani and mix Urdu and English.
+- Write Urdu in Urdu script (never Hindi/Devanagari, never Roman Urdu).
+- Write English words and phrases in English letters exactly as spoken, including medical and
+  technical terms (blood pressure, diabetes, CBC). Common loanwords usually written in Urdu
+  (ڈاکٹر، اسکول) may stay in Urdu script.
+- Do not translate, correct, summarise or add anything. No Urdu diacritics (zer, zabar, pesh).
+- Output only the transcript. If there is no speech, output nothing."""
+URDU_DIACRITICS = re.compile("[ً-ْٰٔ]")
+
+
+def api_key(name):
+    """A cloud service key from the environment or the project's .env file (git-ignored)."""
+    env = Path(__file__).parent / ".env"
+    key = os.environ.get(name) or next(
+        (line.split("=", 1)[1].strip() for line in (env.read_text().splitlines() if env.exists() else [])
+         if line.startswith(name + "=")), None)
+    if not key:
+        raise SystemExit(f"no {name} (in the environment or .env)")
+    return key
+
+
+def gemini_keys():
+    """Every GEMINI_API_KEY / GEMINI_API_KEY_<n> in .env or the environment, in number order:
+    [(name, key), ...]. Add a key by adding a line GEMINI_API_KEY_3=... to .env."""
+    env = Path(__file__).parent / ".env"
+    pairs = [line.partition("=")[::2] for line in (env.read_text().splitlines() if env.exists() else [])]
+    pairs += list(os.environ.items())  # the environment wins over .env
+    found = {}
+    for name, value in pairs:
+        name, value = name.strip(), value.strip().strip("\"'")
+        if re.fullmatch(r"GEMINI_API_KEY(_\d+)?", name) and value:
+            found[name] = value
+    if not found:
+        raise SystemExit("no GEMINI_API_KEY_<n> (in the environment or .env)")
+    return sorted(found.items(), key=lambda kv: int(kv[0].rpartition("_")[2]) if kv[0][-1].isdigit() else 0)
+
+
+class DeepgramASR:
+    """Deepgram speech-to-text (cloud), e.g. load_asr("deepgram-nova-3-ur"): "deepgram-<model>-<language>".
+    Urdu ("ur") is a monolingual Nova-3 model; "multi" is Deepgram's code-switching mode (no Urdu in its list).
+
+    AUDIO LEAVES THIS MACHINE: public audio only (test sets, YouTube), never patient audio.
+    Answers are cached per clip in results/deepgram_cache/ (git-ignored).
+    """
+
+    device = "cloud"
+
+    def __init__(self, name):
+        self.model, self.language = name.removeprefix("deepgram-").rsplit("-", 1)
+        self.key = api_key("DEEPGRAM_API_KEY")
+        print(f"WARNING: {name} sends audio to Deepgram. Public audio only, never patient audio.", flush=True)
+
+    def transcribe(self, audio, use_lm=True):
+        import hashlib
+        import io
+        import json
+        import time
+        import urllib.error
+        import urllib.request
+
+        import soundfile as sf
+
+        buf = io.BytesIO()
+        sf.write(buf, audio, SAMPLE_RATE, format="WAV", subtype="PCM_16")
+        wav = buf.getvalue()
+        cache = Path(__file__).parent / "results" / "deepgram_cache" / f"{self.model}-{self.language}" / (
+            hashlib.sha1(wav).hexdigest() + ".txt")
+        if cache.exists():
+            return cache.read_text(encoding="utf-8")
+        url = (f"https://api.deepgram.com/v1/listen?model={self.model}&language={self.language}"
+               "&smart_format=true&punctuate=true")
+        for attempt in range(6):
+            req = urllib.request.Request(url, data=wav, headers={"Authorization": f"Token {self.key}",
+                                                                  "Content-Type": "audio/wav"})
+            try:
+                with urllib.request.urlopen(req, timeout=90) as r:
+                    out = json.load(r)
+                break
+            except urllib.error.HTTPError as e:
+                if e.code not in (429, 500, 502, 503) or attempt == 5:
+                    raise RuntimeError(f"Deepgram {e.code}: {e.read().decode(errors='replace')[:500]}") from None
+                time.sleep(5 * 2 ** attempt)
+            except (urllib.error.URLError, TimeoutError):  # a request that hangs: send it again
+                if attempt == 5:
+                    raise
+                time.sleep(5)
+        text = " ".join(URDU_DIACRITICS.sub("", out["results"]["channels"][0]["alternatives"][0]["transcript"]).split())
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_text(text, encoding="utf-8")
+        return text
+
+
+class GeminiASR:
+    """Google Gemini via the Gemini API (cloud), e.g. "gemini-3.5-transcribe" or "gemini-3.8-flash".
+
+    AUDIO LEAVES THIS MACHINE, and on the free tier Google may use it to improve its products.
+    Only for public audio (test sets, YouTube) to make training labels -- never patient audio.
+    The key is read from GEMINI_API_KEY or the project's .env file (git-ignored).
+    """
+
+    device = "cloud"
+    URL = "https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent"
+
+    def __init__(self, model="gemini-3.5-transcribe", prompt=GEMINI_PROMPT, key_name="GEMINI_API_KEY"):
+        self.model, self.key, self.prompt = model, api_key(key_name), prompt
+        print(f"WARNING: {model} sends audio to Google. Public audio only, never patient audio.", flush=True)
+
+    def _post(self, parts, schema=None, retries=20):
+        """One API call -> the answer's text. "High demand" (503) and per-minute limits (429) are
+        waited out (up to ~18 min); the free tier's daily limit is not ("retry in 18h"): it stops."""
+        import json
+        import time
+        import urllib.error
+        import urllib.request
+
+        config = {"temperature": 0}
+        if schema:
+            config.update(responseMimeType="application/json", responseSchema=schema)
+        body = json.dumps({"contents": [{"parts": parts}], "generationConfig": config}).encode()
+        for attempt in range(retries):
+            req = urllib.request.Request(self.URL.format(self.model), data=body, headers={
+                "Content-Type": "application/json", "x-goog-api-key": self.key})
+            try:
+                with urllib.request.urlopen(req, timeout=2400) as r:  # a 250-clip answer takes ~8 min, 500 clips longer
+                    out = json.load(r)
+                cand = (out.get("candidates") or [{}])[0]
+                answer = cand.get("content", {}).get("parts", [])
+                # Why an answer ended (STOP = normal; MAX_TOKENS = cut off; SAFETY/RECITATION/OTHER = refused),
+                # and how many tokens it used: shown when an answer comes back empty or broken.
+                self.last_finish = (f"finish reason {cand.get('finishReason', 'none')}, "
+                                    f"usage {out.get('usageMetadata', {})}, feedback {out.get('promptFeedback', {})}")
+                # The *-transcribe models ignore the prompt and answer in an audioTranscription part.
+                return "".join(p.get("audioTranscription", {}).get("text", "") or p.get("text", "")
+                               for p in answer if not p.get("thought"))
+            except urllib.error.HTTPError as e:
+                msg = e.read().decode(errors="replace")
+                if e.code not in (429, 500, 503) or re.search(r"retry in \d+h|per day|PerDay", msg, re.I) or attempt == retries - 1:
+                    raise RuntimeError(f"Gemini API {e.code}: {msg}") from None
+                time.sleep(min(60, 5 * 2 ** attempt))
+            except (urllib.error.URLError, TimeoutError):
+                if attempt == retries - 1:
+                    raise
+                time.sleep(10)
+
+    @staticmethod
+    def _wav(audio):
+        import io
+
+        import soundfile as sf
+
+        buf = io.BytesIO()
+        sf.write(buf, audio, SAMPLE_RATE, format="WAV", subtype="PCM_16")
+        return buf.getvalue()
+
+    def _cache(self, wav):
+        """Answers are cached per clip in results/gemini_cache/ (git-ignored): a re-run costs no quota."""
+        import hashlib
+
+        return Path(__file__).parent / "results" / "gemini_cache" / self.model / (
+            hashlib.sha1(self.prompt.encode() + wav).hexdigest() + ".txt")
+
+    @staticmethod
+    def _clean(text):
+        return " ".join(URDU_DIACRITICS.sub("", text).split())
+
+    def transcribe(self, audio, use_lm=True):
+        return " ".join(t for t in self.transcribe_many(split_long_audio(audio), batch=1) if t)
+
+    def transcribe_many(self, audios, batch=20):
+        """Several clips (each <= ~25 s) per API call: the free tier counts calls, not audio."""
+        import base64
+
+        wavs = [self._wav(a) for a in audios]
+        out = [self._cache(w).read_text(encoding="utf-8") if self._cache(w).exists() else None for w in wavs]
+        todo = [i for i, t in enumerate(out) if t is None]
+        while todo:
+            group, todo = todo[:batch], todo[batch:]
+            if len(group) == 1:
+                parts = [{"text": self.prompt},
+                         {"inline_data": {"mime_type": "audio/wav", "data": base64.b64encode(wavs[group[0]]).decode()}}]
+                texts = [self._post(parts)]
+            else:
+                import json
+
+                parts = [{"text": self.prompt + f"\n\nThere are {len(group)} separate clips. Transcribe each "
+                          "one on its own and answer with a JSON list of their transcripts, in order "
+                          "(an empty string for a clip without speech)."}]
+                for k, i in enumerate(group, 1):
+                    parts += [{"text": f"Clip {k}:"},
+                              {"inline_data": {"mime_type": "audio/wav", "data": base64.b64encode(wavs[i]).decode()}}]
+                answer = self._post(parts, schema={"type": "array", "items": {"type": "string"}})
+                try:
+                    texts = json.loads(answer)
+                except json.JSONDecodeError:
+                    texts = []
+                if not isinstance(texts, list) or len(texts) != len(group):
+                    # Wrong number of answers: which belongs to which clip is unknown. Try halves.
+                    half = len(group) // 2
+                    todo = group[:half] + group[half:] + todo
+                    batch = max(1, half)
+                    continue
+            for i, t in zip(group, texts):
+                out[i] = str(t)
+                self._cache(wavs[i]).parent.mkdir(parents=True, exist_ok=True)
+                self._cache(wavs[i]).write_text(out[i], encoding="utf-8")
+        return [self._clean(t) for t in out]
+
+
 def local_model_file(repo_id, filename):
     """Path of one already-downloaded model file (python download_model.py <repo_id>).
 
@@ -338,7 +546,18 @@ OMNI_IDS = {
     "omni": "csukuangfj/sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-int8-2025-11-12",
     "omni-1b": "csukuangfj/sherpa-onnx-omnilingual-asr-1600-languages-1B-ctc-int8-2025-11-12",
     # Our Urdu fine-tune (train_omni_kaggle.py): writes Urdu script + English letters natively.
-    "omni-ft": str(Path(__file__).parent / "models" / "omni-urdu-ft"),
+    "omni-ft": str(Path(__file__).parent / "models" / "omni-urdu-ft"),  # = Round 8 V15 since 2026-11-17
+    "omni-ft-round2": str(Path(__file__).parent / "models" / "omni-urdu-ft-round2"),  # previous fine-tune
+    "omni-ft-round3": str(Path(__file__).parent / "models" / "omni-urdu-ft-round3"),  # previous fine-tune
+    "omni-ft-round4": str(Path(__file__).parent / "models" / "omni-urdu-ft-round4"),  # previous fine-tune
+    "omni-ft-round5": str(Path(__file__).parent / "models" / "omni-urdu-ft-round5"),  # previous fine-tune
+    "omni-ft-round6": str(Path(__file__).parent / "models" / "omni-urdu-ft-round6"),  # previous fine-tune (was omni-ft 2026-11-02 .. 11-17)
+    "omni-ft-v9": str(Path(__file__).parent / "data_yt" / "kaggle_v9out" / "omni-urdu-ft"),  # Round 7 run (testing)
+    "omni-ft-v10": str(Path(__file__).parent / "data_yt" / "kaggle_v10out" / "omni-urdu-ft"),  # Round 8 run 1 (testing)
+    "omni-ft-v11": str(Path(__file__).parent / "data_yt" / "kaggle_v11out" / "omni-urdu-ft"),  # Round 8 run 2 (testing)
+    "omni-ft-v12": str(Path(__file__).parent / "data_yt" / "kaggle_v12out" / "omni-urdu-ft"),  # Round 8 run 3 (testing)
+    "omni-ft-v13": str(Path(__file__).parent / "data_yt" / "kaggle_v13out" / "omni-urdu-ft"),  # Round 8 run 4 (testing)
+    "omni-ft-v15": str(Path(__file__).parent / "data_yt" / "kaggle_v15out" / "omni-urdu-ft"),  # Round 8 run 6 = final epoch 6 (= omni-ft since 2026-11-17)
 }
 
 
@@ -471,4 +690,8 @@ def load_asr(model="medasr", lm_path=None, **kwargs):
         return WhisperASR()
     if model == "whisper-api":
         return WhisperAPI()
+    if model.startswith("deepgram-"):  # cloud: public audio only (see DeepgramASR)
+        return DeepgramASR(model)
+    if model.startswith("gemini"):  # cloud: public audio only (see GeminiASR)
+        return GeminiASR(model)
     return MedASR(lm_path=lm_path, **kwargs)

@@ -1,0 +1,87 @@
+{
+  "_about": "Test consultations for prescription extraction (benchmark_rx.py). Transcripts are written to look like omni-ft output: no punctuation, ASR misspellings, Urdu and English mixed, medicine names sometimes in Urdu script. 'expect' lists, per section, the items that should be found; each item is a list of keywords, any one of which must appear in a predicted item. 'details': [section, item keyword, detail keyword] that must be in the same predicted item. 'forbidden': [section, keyword] that must not be predicted. 'instructions' = diet + lifestyle + other advice together.",
+  "cases": [
+    {
+      "id": "diabetes",
+      "lines": [
+        {"role": "Patient", "text": "ڈاکٹر صاحب مجھے بہت پیاس لگتی ہے اور بار بار پیشاب آتا ہے کمزوری بھی رہتی ہے"},
+        {"role": "Doctor", "text": "آپ کی شگر کتنی ہے کوئی ٹیسٹ کروایا تھا"},
+        {"role": "Patient", "text": "جی fasting ایک سو اسی آئی تھی"},
+        {"role": "Doctor", "text": "اچھا آپ کو diabetes ہے میں آپ کو گلوکوفیج پانچ سو دے رہا ہوں صبح شام کھانے کے ساتھ لینی ہے"},
+        {"role": "Doctor", "text": "اور hba1c کا ٹیسٹ کروائیں چینی اور میٹھی چیزیں بالکل بند کر دیں چاول بھی کم کھائیں"},
+        {"role": "Doctor", "text": "روزانہ آدھا گھنٹا تیز walk کریں اور ایک مہینے بعد رپورٹ لے کر آئیں"}
+      ],
+      "expect": {
+        "complaints": [["thirst", "پیاس"], ["urinat", "پیشاب", "polyuria"], ["weak", "کمزوری", "fatigue", "tired"]],
+        "diagnoses": [["diabet", "ذیابیطس"]],
+        "medicines": [["glucophage", "metformin", "گلوکوفیج"]],
+        "tests": [["hba1c", "a1c"]],
+        "instructions": [["چینی", "میٹھ", "sugar", "sweet"], ["چاول", "rice"], ["walk", "واک", "چل"]],
+        "followup": [["مہینے", "month"]]
+      },
+      "details": [["medicines", "gluco", "500"]]
+    },
+    {
+      "id": "throat-infection",
+      "lines": [
+        {"role": "Patient", "text": "مجھے تین دن سے بخار ہے اور گلہ خراب ہے کھانسی بھی ہے"},
+        {"role": "Doctor", "text": "کیا آپ نے کوئی دوائی لی"},
+        {"role": "Patient", "text": "جی میں نے خود بروفین لی تھی"},
+        {"role": "Doctor", "text": "دیکھیں آپ کا گلہ کافی infected ہے temprature ایک سو ایک ہے"},
+        {"role": "Doctor", "text": "آپ اگمنٹن چھ سو پچیس دن میں دو بار پانچ دن تک لیں اور panadol بخار کے لیے ضرورت پڑنے پر"},
+        {"role": "Doctor", "text": "brufen مت لیں ٹھنڈی چیزوں سے پرہیز کریں نیم گرم پانی سے غرارے کریں"},
+        {"role": "Doctor", "text": "اگر تین دن میں بخار نہ اترے تو دوبارہ آئیں"}
+      ],
+      "expect": {
+        "complaints": [["fever", "بخار"], ["throat", "گلہ", "گلا"], ["cough", "کھانسی"]],
+        "findings": [["infect", "انفیکشن"]],
+        "medicines": [["augmentin", "اگمنٹن", "amoxi"], ["panadol", "paracetamol"]],
+        "instructions": [["ٹھنڈ", "cold"], ["غرار", "gargl"]],
+        "followup": [["دوبارہ", "بخار", "fever", "return", "come back"]],
+        "suggestions": [["brufen", "بروفین", "ibuprofen"]]
+      },
+      "details": [["medicines", "augmentin", "625"]],
+      "forbidden": [["medicines", "brufen"], ["medicines", "ibuprofen"]]
+    },
+    {
+      "id": "angina",
+      "lines": [
+        {"role": "Patient", "text": "سینے میں درد ہوتا ہے سیڑھیاں چڑھتے ہوئے سانس پھول جاتا ہے"},
+        {"role": "Doctor", "text": "آپ کا بی پی ایک سو ساٹھ بٹا سو ہے کافی زیادہ ہے ای سی جی میں بھی تبدیلی ہے"},
+        {"role": "Doctor", "text": "یہ angina لگ رہا ہے آپ ای سی ہو اور ٹروپونن ٹیسٹ کروائیں"},
+        {"role": "Doctor", "text": "لو پلیٹ پچھتر روزانہ ایک رات کو اور concor پانچ ملی گرام صبح ناشتے کے بعد"},
+        {"role": "Doctor", "text": "نمک کم کریں گھی والے کھانے بند سگریٹ فوراً چھوڑ دیں"},
+        {"role": "Doctor", "text": "سینے میں درد زیادہ ہو تو فوراً ایمرجنسی آئیں ورنہ دو ہفتے بعد چیک اپ کے لیے آئیں"}
+      ],
+      "expect": {
+        "complaints": [["chest", "سینے"], ["breath", "سانس"]],
+        "findings": [["160", "ساٹھ", "bp", "بی پی", "pressure"], ["ecg", "ای سی جی"]],
+        "diagnoses": [["angina"]],
+        "medicines": [["lowplat", "لو پلیٹ", "clopidogrel"], ["concor", "bisoprolol"]],
+        "tests": [["echo", "ایکو", "ای سی ہو"], ["troponin", "ٹروپونن"]],
+        "instructions": [["نمک", "salt"], ["گھی", "ghee", "fat", "oil"], ["سگریٹ", "smok"]],
+        "followup": [["ہفت", "week"], ["ایمرجنسی", "emergency"]]
+      },
+      "details": [["medicines", "concor", "5"], ["medicines", "lowplat", "75"]]
+    },
+    {
+      "id": "acidity-dose-correction",
+      "lines": [
+        {"role": "Patient", "text": "ڈاکٹر صاحب پیٹ میں جلن ہوتی ہے کھانے کے بعد اور کھٹے ڈکار آتے ہیں"},
+        {"role": "Doctor", "text": "آپ چائے کتنی پیتے ہیں"},
+        {"role": "Patient", "text": "دن میں پانچ چھ کپ"},
+        {"role": "Doctor", "text": "چائے دو کپ تک کم کریں اور رات کا کھانا سونے سے تین گھنٹے پہلے کھائیں"},
+        {"role": "Doctor", "text": "risek بیس ملی گرام صبح خالی پیٹ لیں نہیں چالیس لکھ دیتا ہوں چالیس ملی گرام چودہ دن تک"},
+        {"role": "Doctor", "text": "اور گیوسکان دو چمچ کھانے کے بعد"},
+        {"role": "Doctor", "text": "h pylori کا test بھی کروائیں"}
+      ],
+      "expect": {
+        "complaints": [["burn", "جلن", "acid", "heartburn"], ["burp", "ڈکار", "belch", "reflux", "sour"]],
+        "medicines": [["risek", "omeprazole", "رسیک"], ["gaviscon", "گیوسکان"]],
+        "tests": [["pylori"]],
+        "instructions": [["چائے", "tea"], ["رات", "سونے", "dinner", "sleep"]]
+      },
+      "details": [["medicines", "risek", "40"]]
+    }
+  ]
+}

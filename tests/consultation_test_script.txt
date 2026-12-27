@@ -1,0 +1,37 @@
+TEST CONSULTATION — read aloud, one line at a time, with a short pause after each line.
+Best with two people: you read the Doctor lines (your voice is registered), someone else reads
+the Patient lines. Alone, every line will be labelled Doctor.
+
+1  Patient: ڈاکٹر صاحب مجھے تین دن سے بخار ہے اور سر میں درد ہے
+2  Doctor: کیا آپ کو کھانسی بھی ہے
+3  Patient: جی تھوڑی سی کھانسی ہے میں نے خود brufen لی تھی
+4  Doctor: آپ کا بی پی ایک سو پچاس بٹا نوے ہے یہ کافی زیادہ ہے
+5  Doctor: آپ کو hypertension ہے
+6  Doctor: آپ panadol پانچ سو دن میں تین بار کھانے کے بعد لیں پانچ دن تک
+7  Doctor: brufen مت لیں
+8  Doctor: concor پانچ ملی گرام روزانہ صبح لیں
+9  Doctor: risek بیس ملی گرام نہیں چالیس ملی گرام صبح خالی پیٹ لیں
+10 Doctor: cbc اور ecg کروائیں
+11 Doctor: نمک کم کھائیں اور تلی ہوئی چیزوں سے پرہیز کریں
+12 Doctor: روزانہ آدھا گھنٹا walk کریں
+13 Doctor: دو ہفتے بعد دوبارہ چیک اپ کے لیے آئیں
+
+WHAT THE REVIEW SCREEN SHOULD SHOW (tick ✓ what is right, note what is wrong):
+
+[ ] Complaints:  fever, headache, cough
+[ ] Findings:    the BP sentence (line 4)
+[ ] Vitals:      B.P 150/90  (only if the BP numbers come out as digits; otherwise type it)
+[ ] Diagnosis:   hypertension
+[ ] Medicines:   Panadol · 500 · three times a day, after meals, for 5 days
+                 Concor · 5 mg · daily, in the morning
+                 Risek · 40 mg (not 20!) · empty stomach
+[ ] NOT a medicine: Brufen (the doctor said مت لیں)
+[ ] Patient asked for: Brufen  (only appears when the patient line is labelled Patient)
+[ ] Tests:       CBC, ECG
+[ ] Diet:        نمک کم کھائیں ، تلی ہوئی چیزوں سے پرہیز کریں
+[ ] Exercise:    روزانہ آدھا گھنٹا walk کریں
+[ ] Follow-up:   دو ہفتے بعد دوبارہ چیک اپ کے لیے آئیں
+
+If something is missing, also look at the transcript on the left: was the word heard
+correctly? (A wrong word there is a speech-model problem; a right word that was not
+detected is a prescription-detection problem.)
