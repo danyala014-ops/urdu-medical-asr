@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 PY=.venv-linux/bin/python
 
 if [ "$1" = "stop" ]; then
-    pkill -f "youtube_dataset.py (download|label)"; pkill -f "run_dataset.sh loop"; pkill -f "[l]abel.sh"; pkill -x yt-dlp
+    pkill -f "medquill.dataset.youtube (download|label)"; pkill -f "run_dataset.sh loop"; pkill -f "[l]abel.sh"; pkill -x yt-dlp
     echo "stopped"; exit
 fi
 if [ "$1" = "loop" ]; then  # labelling in the background, the same as ./label.sh (2 parallel requests a minute)
@@ -16,9 +16,9 @@ fi
 if [ ! -d data_yt/dataset ]; then
     echo "data_yt is not reachable: is the Storage drive mounted? (open it once in the file manager)"; exit 1
 fi
-if pgrep -f "youtube_dataset.py download" > /dev/null; then echo "already running"; exit; fi
+if pgrep -f "medquill.dataset.youtube download" > /dev/null; then echo "already running"; exit; fi
 rm -rf data_yt/dataset/tmp
-setsid nohup $PY -u youtube_dataset.py download 1000 >> data_yt/download.log 2>&1 < /dev/null &
+setsid nohup $PY -u -m medquill.dataset.youtube download 1000 >> data_yt/download.log 2>&1 < /dev/null &
 setsid nohup "$0" loop > /dev/null 2>&1 < /dev/null &
 echo "download and labelling started in the background (safe to close this terminal)"
-echo "progress:  $PY youtube_dataset.py stats"
+echo "progress:  $PY -m medquill.dataset.youtube stats"

@@ -117,7 +117,7 @@ export function RegisterVoice() {
             {health.enroll_text}
           </p>
         ) : (
-          <p className="text-sm text-ink-3">{health && !health.ok ? "The speech model is not running; start asr_server.py first." : "Loading…"}</p>
+          <p className="text-sm text-ink-3">{health && !health.ok ? "The speech model is not running; start medquill/app/server.py first." : "Loading…"}</p>
         )}
       </Panel>
 

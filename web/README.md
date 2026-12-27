@@ -1,4 +1,4 @@
-# Urdu Medical ASR: web app
+# MedQuill: web app
 
 A Next.js app around the fine-tuned speech model (`omni-ft`). The doctor picks or registers the
 patient, starts a consultation, and talks with the patient. The app shows a live Urdu + English
@@ -7,9 +7,9 @@ doctor reviews and saves it, then prints an A4 prescription slip or saves it as 
 runs on this laptop with no internet.
 
 ```
-browser (mic) ──► Next.js (this folder, port 3000) ──► asr_server.py (port 8765)
+browser (mic) ──► Next.js (this folder, port 3000) ──► medquill/app/server.py (port 8765)
                      │  SQLite: data/app.db                 omni-ft int8 ONNX, Silero VAD,
-                     │  audio:  data/audio/*.pcm            speaker labels, prescription.py,
+                     │  audio:  data/audio/*.pcm            speaker labels, medquill/prescription/rules.py,
                      │                                      optional local LLM (llama.cpp)
 ```
 
@@ -19,8 +19,8 @@ Two terminals, both started from the project folder (`~/Desktop/transcription`):
 
 ```bash
 # 1. speech server (loads the models, ~20-30 s; wait for "speech server ready")
-.venv-linux/bin/python asr_server.py --llm   # rules + Qwen3.5-2B sentence labels (recommended)
-.venv-linux/bin/python asr_server.py         # or: rules only, no LLM
+.venv-linux/bin/python -m medquill.app.server --llm   # rules + Qwen3.5-2B sentence labels (recommended)
+.venv-linux/bin/python -m medquill.app.server         # or: rules only, no LLM
 
 # 2. web app
 cd web

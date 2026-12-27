@@ -1,0 +1,211 @@
+URDU MEDICAL SPEECH RECOGNITION (FYP) - ALL COMMANDS
+====================================================
+
+THE ONLY TWO COMMANDS YOU NEED
+==============================
+Open a terminal and type:   cd ~/Desktop/transcription
+
+    ./awake.sh
+        Keeps the laptop working with the lid closed (no sleep), power saver on, screen off.
+        Ctrl+C stops it and allows sleep again. Plug the charger in for long runs.
+
+    ./progress.sh
+        Dataset progress in the browser: starts downloading + labelling if they are not
+        running, then opens the progress page (hours downloaded / labelled / accepted,
+        whether the jobs are running, today's Gemini batches, every clip with audio).
+
+    ./correct.sh
+        Hand-correct the test clips (held-out doctors + medicine/test names) in the browser:
+        listen, fix the text, Save (Ctrl+Enter). Every save is kept; stop any time with Ctrl+C.
+        Run it again whenever you want fresh numbers.
+
+    ./review_preview.sh
+        Recheck the gemini-3-flash-preview labels before training (http://localhost:8772):
+        keyboard only, one clip at a time, it plays by itself:
+          Enter = correct, next clip     E = fix: type, then Enter saves     R = reject
+          Space = play/pause    Left = replay    Up = back to the previous clip
+        Every key is saved at once to data_yt/dataset/preview_review.jsonl; stop any time with Ctrl+C.
+
+    ./app.sh
+        Starts the live transcription app and opens it in the browser
+        (http://localhost:3000). The first start takes up to 3 minutes.
+        ./app.sh stop   closes the app when you are done.
+
+    ./label.sh
+        Labels audio here in the terminal, so you can watch it: stops the background
+        labelling, then sends 1 request to Gemini every minute without waiting for the
+        answers, so after ~20 minutes ~20 requests wait at once (each takes its own
+        clips; at most 20 wait). Gemini's free tier allows one 700-clip batch per minute. Gemini's answers appear as they arrive, marked [#request, sent HH:MM].
+        Ctrl+C stops it (and drops the requests still waiting); ./progress.sh starts
+        the same labelling in the background again.
+
+    ./upload_data.sh
+        Sends only the NEW labelled clips (and the latest labels) to Kaggle before a
+        training run; data already on Kaggle is never uploaded again.
+        ./upload_data.sh --dry-run   only shows what it would send.
+
+    ./train.sh
+        Starts the next Kaggle training run on whichever account has the most GPU time left
+        (danyalahmad69 or Fawad's danyalahmad786). Nothing is copied between the accounts: each
+        notebook reads the other's data and model directly on Kaggle. If something is not shared
+        yet, it prints the exact link to open (add the other account with "Can view", keep Private).
+        ./train.sh --check   only shows both accounts' GPU time and whether everything is shared.
+
+Everything below is only for special cases.
+
+
+Always start in the project folder first:
+
+    cd ~/Desktop/transcription
+
+"py" below means the project's Python:  .venv-linux/bin/python
+(so "py -m medquill.dataset.youtube stats" = ".venv-linux/bin/python -m medquill.dataset.youtube stats")
+
+Everything that downloads or labels continues where it stopped, so you can stop it,
+restart the laptop or lose internet without losing anything.
+
+
+1. YOUTUBE DATASET: THE DAILY COMMANDS
+-------------------------------------
+
+./run_dataset.sh
+    Starts BOTH background jobs: downloading YouTube audio and Gemini labelling.
+    The labelling job tries every 30 minutes until Gemini's daily limit (20 requests),
+    then waits for the next day (the limit resets at 12:00 noon Pakistan time).
+    Safe to close the terminal afterwards. If they are already running it only says
+    "already running". Run this again after every laptop restart.
+
+./run_dataset.sh stop
+    Stops both jobs (download + labelling). Do this before turning off the laptop.
+
+py -m medquill.dataset.youtube stats
+    Progress table: per channel, hours downloaded / labelled / accepted, and the totals.
+
+py -m medquill.dataset.youtube view
+firefox data_yt/dataset/index.html
+    Builds and opens the clip viewer: every clip with an audio player and its transcript,
+    filters by channel / status / text, and a page-number box at the bottom.
+    (In Firefox press Ctrl+Shift+R to reload after building it again.)
+
+py -m medquill.dataset.youtube review
+    Opens the review page at http://localhost:8770 for the clips the filters are unsure
+    about: listen, then click OK / Promotion / Irrelevant / Text doesn't match audio.
+    Every click is saved immediately (data_yt/dataset/review.jsonl). Ctrl+C to stop.
+    Only clips marked OK are used for training.
+
+
+2. YOUTUBE DATASET: SINGLE STEPS (normally run by the jobs above)
+----------------------------------------------------------------
+
+py -m medquill.dataset.youtube label
+    Labels clips with Gemini once: 250 clips per request until the daily limit or until
+    Gemini is busy. Do NOT run it while ./run_dataset.sh is running (both would use up
+    the 20 daily requests).
+
+py -m medquill.dataset.youtube download 20
+    Downloads about 20 more hours of speech (the number = hours), cut at pauses into
+    2-20 second clips. ./run_dataset.sh already runs this with 1000 (= until finished).
+
+py -m medquill.dataset.youtube terms
+    Searches YouTube for Pakistani medicine and lab-test videos ("Risek uses in Urdu",
+    "CBC test in Urdu") and adds them to the download list (downloaded first).
+
+py -m medquill.dataset.youtube topics
+    Gives every video its topic tags (diabetes, pregnancy, mental health, medicines,
+    non-medical, ...) -> data_yt/dataset/topics.jsonl. Run again after new downloads.
+
+py -m medquill.dataset.youtube agree
+    Second opinion on every accepted label: our own model transcribes the clip and the two
+    texts are compared. Clips that disagree strongly appear on the review page. Slow
+    (about 6 hours for 17 hours of audio), runs at low priority.
+
+py -m medquill.dataset.youtube voices
+    Voiceprint + voice pitch of every clip (for speaker IDs and gender). Slow (~8 h for
+    all clips), low priority, continues where it stopped.
+
+py -m medquill.dataset.youtube speakers
+    Groups the voiceprints into speakers (one ID per voice per channel), suggests gender
+    and role, and checks that no test-set voice is also in training. Run after "voices".
+
+py -m medquill.dataset.youtube search / sample / collect / consult
+    Used once at the start to find and choose the doctor channels and the doctor-patient
+    consultation videos. Not needed again.
+
+
+3. WHERE TO LOOK WHEN SOMETHING SEEMS WRONG
+------------------------------------------
+
+tail data_yt/download.log         what the download did last
+tail data_yt/label.log            what the labelling did last (incl. "daily limit" or "busy")
+cat data_yt/gemini_attempts.tsv   every Gemini request: Pakistan time + result
+                                  (ok / busy / no answer / mismatch / daily limit)
+tail data_yt/terms.log            the medicine-video search
+tail data_yt/voices.log           the voiceprint / speaker steps
+df -h /mnt/b98a223e-08d8-43f3-847e-6e2f2cfa36ad    free space on the Storage drive
+
+The dataset itself lives on the "Storage" drive; data_yt in the project folder points there.
+If a command says "data_yt is not reachable", open the Storage drive once in the file manager.
+
+API keys are in the file .env (never put it on GitHub or in screenshots):
+    GEMINI_API_KEY    = key 1, for tests
+    GEMINI_API_KEY_2  = key 2, for the real labelling
+
+
+4. THE WEB APP (two terminals)
+-----------------------------
+
+Terminal 1:
+    py -m medquill.app.server --llm
+        Speech server for the app (our model + a small local AI that labels the doctor's
+        sentences), on http://127.0.0.1:8765. Without --llm: keyword rules only (faster).
+
+Terminal 2:
+    cd web && npm run dev
+        The website: open http://localhost:3000 in the browser.
+        (npm run build && npm start = faster, but rebuild after every change.)
+
+
+5. SPEECH MODEL: TRY IT AND MEASURE IT
+-------------------------------------
+
+py -m medquill.app.live_transcribe --model omni-ft
+    Talk into the microphone and see the transcript live (our fine-tuned model).
+    Ctrl+C to stop. Each session is saved in transcripts/live_<date>/.
+    --device 2 = use microphone number 2.
+
+py -m medquill.evaluation.benchmark eval_sets/urduspeech_codeswitched --models omni-ft
+    Accuracy test on 30 hand-checked Urdu+English clips: WER, CER, how many English words
+    stay in English letters, speed. Several models: --models omni-ft,omni-ft-round3
+
+py -m medquill.dataset.record_test_set ali
+    Record your own test sentences (one by one, read aloud) into eval_sets/pakistan_rx_ali/.
+    Press Enter, read, it stops by itself; Enter = keep, r = again, s = skip.
+
+py -m medquill.asr.speakers
+    Register the doctor's voice once (about 30 seconds of reading), for the
+    Doctor / Patient labels in the app.
+
+
+6. PRESCRIPTION DRAFT TESTS
+--------------------------
+
+py -m medquill.evaluation.benchmark_rx --cases eval_sets/rx_cases_heldout.json rules labels:models/llm/Qwen3.5-2B-Q4_K_M.gguf
+    Scores the prescription draft (rules vs rules + local AI) on the test consultations.
+
+py -m medquill.prescription.rules
+    Small demo of the keyword rules on an example consultation.
+
+
+7. OTHER HELPERS
+---------------
+
+py -m medquill.tools.show_urdu eval_sets/consultation_test_script_2.txt --browser
+    Shows mixed Urdu/English text correctly (right to left) in Firefox; VS Code and the
+    terminal scramble the word order of such lines.
+
+.venv-linux/bin/kaggle kernels status danyalahmad69/notebooka64f9ecece
+    Status of the Kaggle training notebook. (Training runs are only started on an
+    explicit "start it"; Kaggle's free GPU is 6 hours per week.)
+
+
+More detail about everything: docs/PROJECT_HANDOFF.md (technical) and docs/PROJECT_DOCUMENTATION.md (for the thesis).

@@ -4,7 +4,7 @@ import path from "node:path";
 import { db } from "./db";
 import type { Session } from "./types";
 
-// Doctor's voiceprint, written by speakers.py / the speech server (repo folder voices/).
+// Doctor's voiceprint, written by medquill/asr/speakers.py / the speech server (repo folder voices/).
 const DOCTOR_PRINT = path.resolve(/*turbopackIgnore: true*/ process.env.VOICES_DIR ?? path.join(process.cwd(), "..", "voices"), "doctor.npy");
 
 export function doctorRegistered() {

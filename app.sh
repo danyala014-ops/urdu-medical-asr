@@ -6,13 +6,13 @@ cd "$(dirname "$0")"
 mkdir -p logs
 
 if [ "$1" = "stop" ]; then
-    pkill -f "[a]sr_server.py"; pkill -f "[n]ext dev"; pkill -f "[n]ext-server"; pkill -f "[l]lama-server"
+    pkill -f "[m]edquill.app.server"; pkill -f "[n]ext dev"; pkill -f "[n]ext-server"; pkill -f "[l]lama-server"
     echo "App stopped."; exit
 fi
 
-if ! pgrep -f "[a]sr_server.py" > /dev/null; then
+if ! pgrep -f "[m]edquill.app.server" > /dev/null; then
     echo "Starting the speech server (our model + the local AI)..."
-    setsid nohup .venv-linux/bin/python asr_server.py --llm >> logs/asr_server.log 2>&1 < /dev/null &
+    setsid nohup .venv-linux/bin/python -m medquill.app.server --llm >> logs/asr_server.log 2>&1 < /dev/null &
 fi
 if ! pgrep -f "[n]ext dev" > /dev/null; then
     echo "Starting the website..."

@@ -93,7 +93,7 @@ async function SettingsForm({ searchParams }: { searchParams: PageProps<"/settin
         </summary>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 px-4 pb-4 text-sm md:px-5">
           <dt className="text-ink-3">Speech model</dt>
-          <dd>{health.ok ? `${health.model} · int8 · runs offline` : "not running (start asr_server.py)"}</dd>
+          <dd>{health.ok ? `${health.model} · int8 · runs offline` : "not running (start medquill/app/server.py)"}</dd>
           <dt className="text-ink-3">Data folder</dt>
           <dd className="break-all">{DATA_DIR}</dd>
         </dl>

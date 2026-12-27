@@ -6,7 +6,7 @@ export const ASR_URL = process.env.ASR_URL ?? "http://127.0.0.1:8765";
 
 export class AsrDown extends Error {
   constructor() {
-    super("The speech server is not running. Start it with:  python asr_server.py");
+    super("The speech server is not running. Start it with:  python -m medquill.app.server");
   }
 }
 
@@ -49,7 +49,7 @@ const list = (v: unknown) =>
 
 /**
  * Every field present, whatever the speech server sends: a server started before an update of
- * prescription.py answers in the older shape (symptoms with kind, advice), which must not break the app.
+ * medquill/prescription/rules.py answers in the older shape (symptoms with kind, advice), which must not break the app.
  */
 export function normalizeExtraction(raw: Raw): Extraction {
   const old = (Array.isArray(raw.symptoms) ? raw.symptoms : []) as Raw[];

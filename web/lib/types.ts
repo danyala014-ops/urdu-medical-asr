@@ -56,7 +56,7 @@ export type Settings = { labels: boolean; doctor_name: string; doctor_title: str
 
 type ExtractedItem = { name: string; detail: string };
 
-/** Draft prescription as returned by the speech server's /extract (prescription.py). */
+/** Draft prescription as returned by the speech server's /extract (medquill/prescription/rules.py). */
 export type Extraction = {
   complaints: ExtractedItem[];
   findings: ExtractedItem[];

@@ -8,7 +8,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col justify-between border-r border-line bg-muted/60 p-4 md:flex">
         <div>
           <Link href="/" className="mb-6 block px-3 text-sm font-semibold">
-            Urdu Medical ASR
+            MedQuill
           </Link>
           <Suspense fallback={<SideNavLinks />}>
             <SideNav />
@@ -19,7 +19,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between border-b border-line bg-surface px-4 py-3 md:hidden">
           <Link href="/" className="text-sm font-semibold">
-            Urdu Medical ASR
+            MedQuill
           </Link>
           <ServerStatus />
         </div>
