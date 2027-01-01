@@ -17,6 +17,7 @@ export function stats() {
     today: one("SELECT COUNT(*) n FROM sessions WHERE date(created_at, 'localtime') = date('now', 'localtime')"),
     saved: one("SELECT COUNT(*) n FROM sessions WHERE status = 'saved'"),
     total: one("SELECT COUNT(*) n FROM sessions"),
+    patients: one("SELECT COUNT(*) n FROM patients"),
   };
 }
 

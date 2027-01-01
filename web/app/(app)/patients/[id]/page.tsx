@@ -1,3 +1,4 @@
+import { CalendarDays, IdCard, Mic } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -5,7 +6,7 @@ import { Suspense } from "react";
 import { savePatient } from "@/app/actions";
 import { PatientFields } from "@/components/patient-fields";
 import { SubmitButton } from "@/components/submit-button";
-import { ButtonLink, Notice, PageHeader, PageSkeleton, Panel, StatusPill } from "@/components/ui";
+import { Avatar, ButtonLink, Notice, PageHeader, PageSkeleton, Panel, StatusPill } from "@/components/ui";
 import { db, getPatient } from "@/lib/db";
 import { duration, patientNo, patientSummary, shortDate } from "@/lib/format";
 import { sessionHref } from "@/lib/sessions";
@@ -42,8 +43,17 @@ async function PatientDetail({
 
   return (
     <>
-      <PageHeader title={patient.name} subtitle={`Patient ID ${patientNo(id)}${patientSummary(patient) ? ` · ${patientSummary(patient)}` : ""}`}>
-        <ButtonLink href={`/consultation/new?patient=${id}`}>Start consultation</ButtonLink>
+      <PageHeader
+        title={
+          <span className="flex items-center gap-3">
+            <Avatar name={patient.name} className="!size-12 !text-base" />
+            {patient.name}
+          </span>
+        }
+        subtitle={`Patient ID ${patientNo(id)}${patientSummary(patient) ? ` · ${patientSummary(patient)}` : ""}`}>
+        <ButtonLink href={`/consultation/new?patient=${id}`}>
+          <Mic /> Start consultation
+        </ButtonLink>
       </PageHeader>
       {saved && (
         <div className="mb-4">
@@ -52,7 +62,7 @@ async function PatientDetail({
       )}
 
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <Panel title={`Visits (${visits.length})`}>
+        <Panel title={`Visits (${visits.length})`} icon={<CalendarDays />}>
           {visits.length === 0 ? (
             <p className="py-6 text-center text-sm text-ink-3">No consultations yet.</p>
           ) : (
@@ -72,7 +82,7 @@ async function PatientDetail({
           )}
         </Panel>
 
-        <Panel title="Details">
+        <Panel title="Details" icon={<IdCard />}>
           <form action={savePatient} className="space-y-4">
             <input type="hidden" name="id" value={id} />
             <PatientFields patient={patient} />

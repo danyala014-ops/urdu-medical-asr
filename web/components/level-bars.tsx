@@ -8,7 +8,7 @@ export function LevelBars({ levels, active, className = "h-14" }: { levels: numb
         return (
           <span
             key={i}
-            className={`w-[4px] rounded-full transition-[height] duration-150 ${active ? "bg-ink" : "bg-line"}`}
+            className={`w-[4px] rounded-full transition-[height] duration-150 ${active ? "bg-accent" : "bg-line"}`}
             style={{ height: `${Math.round(h * 100)}%` }}
           />
         );

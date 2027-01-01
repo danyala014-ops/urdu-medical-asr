@@ -8,7 +8,7 @@ export function DeleteButton({
   label = "Delete session",
   question = "Delete this session, its audio and its prescription? This cannot be undone.",
   back = "/sessions",
-  className = "inline-flex min-h-10 items-center text-sm text-rec underline underline-offset-4",
+  className = "inline-flex min-h-10 items-center text-sm font-medium text-rec hover:underline underline-offset-4",
 }: {
   sessionId: number;
   label?: string;

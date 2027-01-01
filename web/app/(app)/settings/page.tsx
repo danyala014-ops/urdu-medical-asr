@@ -1,3 +1,4 @@
+import { AudioLines, Mic, Printer } from "lucide-react";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { saveSettingsAction } from "@/app/actions";
@@ -13,7 +14,7 @@ export const metadata = { title: "Settings" };
 export default function SettingsPage({ searchParams }: PageProps<"/settings">) {
   return (
     <>
-      <PageHeader title="Settings" />
+      <PageHeader title="Settings" subtitle="Your voice, the microphone, and what the printed slip says." />
       <Suspense fallback={<PageSkeleton />}>
         <SettingsForm searchParams={searchParams} />
       </Suspense>
@@ -32,7 +33,7 @@ async function SettingsForm({ searchParams }: { searchParams: PageProps<"/settin
   return (
     <form action={saveSettingsAction} className="max-w-2xl space-y-4">
       {saved && <Notice tone="ok" title="Settings saved." />}
-      <Panel title="Doctor voice">
+      <Panel title="Doctor voice" icon={<AudioLines />}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-ink-2">
             {registered ? "Voiceprint is stored only on this laptop." : "Not registered: lines will not be labelled Doctor / Patient."}
@@ -46,7 +47,7 @@ async function SettingsForm({ searchParams }: { searchParams: PageProps<"/settin
         </div>
       </Panel>
 
-      <Panel title="Recording">
+      <Panel title="Recording" icon={<Mic />}>
         <div className="space-y-3">
           <Switch
             name="labels"
@@ -63,7 +64,7 @@ async function SettingsForm({ searchParams }: { searchParams: PageProps<"/settin
         </div>
       </Panel>
 
-      <Panel title="Printed prescription slip">
+      <Panel title="Printed prescription slip" icon={<Printer />}>
         <div className="grid gap-3 sm:grid-cols-2">
           <label>
             <span className="mb-1.5 block text-sm">Doctor&apos;s name</span>

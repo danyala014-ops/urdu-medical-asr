@@ -17,10 +17,11 @@ export function TranscriptLine({
   return (
     <div
       onClick={onClick}
-      className={`rounded-xl border p-3 ${doctor ? "border-line bg-muted" : "border-line bg-surface"} ${
-        active ? "ring-2 ring-ink" : ""
-      } ${onClick ? "cursor-pointer hover:border-ink-3" : ""}`}
+      className={`relative rounded-xl border p-3 pl-4 transition-colors ${
+        doctor ? "border-accent/20 bg-accent-soft/50" : "border-line bg-surface"
+      } ${active ? "ring-2 ring-accent" : ""} ${onClick ? "cursor-pointer hover:border-accent/40" : ""}`}
     >
+      {doctor && <span className="absolute inset-y-3 left-0 w-[3px] rounded-r-full bg-accent" aria-hidden />}
       <div className="flex justify-end">
         <RoleBadge role={u.role} />
       </div>

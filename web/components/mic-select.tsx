@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { listMics, saveMicId, savedMicId } from "@/lib/mic";
+import { field } from "./ui";
 
 /** Microphone picker. The choice is remembered in this browser (device ids are per browser). */
 export function MicSelect({ id }: { id?: string }) {
@@ -42,7 +43,7 @@ export function MicSelect({ id }: { id?: string }) {
           saveMicId(e.target.value);
           setRemembered(true);
         }}
-        className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm"
+        className={field}
       >
         <option value="">System default microphone</option>
         {mics

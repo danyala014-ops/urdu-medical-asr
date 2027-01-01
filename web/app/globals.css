@@ -1,19 +1,21 @@
 @import "tailwindcss";
 
-/* Monochrome, like the wireframes: black actions, grey surfaces, dashed groups. */
+/* MedQuill: calm clinical look. Cool neutral surfaces, one teal brand colour, soft depth. */
 :root {
-  --bg: #f6f6f4;
+  --bg: #f4f6f9;
   --surface: #ffffff;
-  --muted: #ececea;
-  --line: #d4d4d0;
-  --ink: #161616;
-  --ink-2: #5c5c58;
-  --ink-3: #8b8b86;
-  --accent: #161616;
+  --muted: #f1f4f8;
+  --line: #e3e8ef;
+  --ink: #0b1324;
+  --ink-2: #4a5568;
+  --ink-3: #8a94a6;
+  --accent: #0d9488;
+  --accent-hover: #0f766e;
   --accent-ink: #ffffff;
-  --rec: #d92d20;
-  --ok: #157f3b;
-  --warn: #b54708;
+  --accent-soft: #e7f6f4;
+  --rec: #e5484d;
+  --ok: #16a34a;
+  --warn: #c2610c;
 }
 
 @theme inline {
@@ -25,36 +27,83 @@
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
   --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
   --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
   --color-rec: var(--rec);
   --color-ok: var(--ok);
   --color-warn: var(--warn);
-  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, "Noto Sans", sans-serif;
   --font-urdu: "Noto Nastaliq Urdu", "Noto Naskh Arabic", "Noto Sans Arabic", serif;
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.03);
+  --shadow-lift: 0 4px 16px -4px rgb(16 24 40 / 0.10), 0 2px 4px -2px rgb(16 24 40 / 0.05);
+  --shadow-brand: 0 6px 16px -6px rgb(13 148 136 / 0.55);
 }
 
 body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
+}
+
+::selection {
+  background: rgb(13 148 136 / 0.18);
+}
+
+/* Every text field and dropdown: same height feel, teal focus ring. */
+@layer base {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+  }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgb(13 148 136 / 0.15);
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: #a3acbb;
+  }
+  /* Native search "x" sits badly next to our spinner. */
+  input[type="search"]::-webkit-search-cancel-button {
+    display: none;
+  }
 }
 
 /* Urdu + English transcript text: Nastaliq needs generous line height. */
+/* Inter has no Arabic letters, so English words use Inter and Urdu falls through to Nastaliq. */
 .urdu {
-  font-family: "Noto Nastaliq Urdu", "Noto Naskh Arabic", var(--font-sans);
+  font-family: "Inter Variable", "Noto Nastaliq Urdu", "Noto Naskh Arabic", sans-serif;
   line-height: 2.3;
   unicode-bidi: plaintext;
 }
 
 /* Urdu in form fields: Naskh fits a single-line input (Nastaliq is too tall). */
 .urdu-input {
-  font-family: "Noto Naskh Arabic", var(--font-sans);
+  font-family: "Inter Variable", "Noto Naskh Arabic", sans-serif;
   unicode-bidi: plaintext;
 }
 
 @keyframes pulse-bar {
   0%, 100% { transform: scaleY(0.35); }
   50% { transform: scaleY(1); }
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.animate-in {
+  animation: fade-up 0.35s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-in { animation: none; }
 }
 
 @page {

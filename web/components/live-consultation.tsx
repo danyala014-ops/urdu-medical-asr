@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollText, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { duration, patientName } from "@/lib/format";
@@ -245,7 +246,7 @@ export function LiveConsultation({
 
       <div className="grid gap-3 md:min-h-0 md:flex-1 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         {/* the transcript scrolls inside its box, so the page itself never needs scrolling */}
-        <Panel title="Live transcript" className="flex min-h-[50vh] flex-col md:min-h-0">
+        <Panel title="Live transcript" icon={<ScrollText />} className="flex min-h-[50vh] flex-col md:min-h-0">
           <div className="max-h-[62vh] min-h-0 flex-1 space-y-3 overflow-y-auto pr-1 md:max-h-none">
             {utterances.length === 0 && !speaking && (
               <p className="py-12 text-center text-sm text-ink-3">
@@ -275,7 +276,7 @@ export function LiveConsultation({
               {micLabel || "Microphone"} · {labels ? "Doctor / Patient labels on" : "no speaker labels"}
             </p>
           </section>
-          <Panel title="Detected so far" className="md:min-h-0 md:flex-1 md:overflow-y-auto">
+          <Panel title="Detected so far" icon={<Sparkles />} className="md:min-h-0 md:flex-1 md:overflow-y-auto">
             {labels && <p className="-mt-1 mb-3 text-xs text-ink-3">Medicines and tests come from the doctor&apos;s lines only.</p>}
             <Detected label="Complaints and diagnosis" items={complaints} />
             <Detected label="Medicines" items={medicines} />

@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollText } from "lucide-react";
 import { useRef, useState } from "react";
 import type { Utterance } from "@/lib/types";
 import { TranscriptLine } from "./transcript";
@@ -25,7 +26,7 @@ export function SessionPlayer({ sessionId, utterances, hasAudio }: { sessionId: 
       ) : (
         <p className="text-sm text-ink-3">No audio was recorded for this session.</p>
       )}
-      <Panel title="Transcript" action={<span className="text-xs text-ink-3">For your records only · never printed</span>} className="mt-4">
+      <Panel title="Transcript" icon={<ScrollText />} action={<span className="text-xs text-ink-3">For your records only · never printed</span>} className="mt-4">
         <div className="space-y-3">
           {utterances.length === 0 && <p className="py-8 text-center text-sm text-ink-3">No speech was transcribed.</p>}
           {utterances.map((u) => (

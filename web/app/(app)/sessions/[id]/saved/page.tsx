@@ -1,3 +1,4 @@
+import { Pill as PillIcon } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -39,7 +40,7 @@ async function Saved({ params }: { params: PageProps<"/sessions/[id]/saved">["pa
         </p>
       </div>
 
-      <Panel title="What was saved">
+      <Panel title="What was saved" icon={<PillIcon />}>
         <PrescriptionView items={items} />
       </Panel>
 

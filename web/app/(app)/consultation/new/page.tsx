@@ -1,3 +1,4 @@
+import { Mic, User } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -36,11 +37,11 @@ async function NewConsultation({ searchParams }: { searchParams: PageProps<"/con
         <AsrNotice health={health} />
       </div>
       <form action={startConsultation} className="space-y-4">
-        <Panel title="Patient">
+        <Panel title="Patient" icon={<User />}>
           <PatientPicker initial={preselected} />
         </Panel>
 
-        <Panel title="Recording">
+        <Panel title="Recording" icon={<Mic />}>
           <div className="space-y-3">
             <div>
               <label htmlFor="mic" className="mb-1.5 block text-sm">

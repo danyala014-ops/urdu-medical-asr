@@ -1,5 +1,6 @@
 "use client";
 
+import { BookOpen } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { duration } from "@/lib/format";
@@ -111,7 +112,7 @@ export function RegisterVoice() {
         <li>3. Press Save voiceprint. It stays on this laptop.</li>
       </ol>
 
-      <Panel title="Passage to read">
+      <Panel title="Passage to read" icon={<BookOpen />}>
         {health?.enroll_text ? (
           <p dir="rtl" className="urdu whitespace-pre-line text-lg">
             {health.enroll_text}
@@ -128,14 +129,14 @@ export function RegisterVoice() {
           disabled={status?.kind === "busy" || !health?.ok}
           aria-pressed={recording}
           className={`flex h-20 w-20 items-center justify-center rounded-full border-2 text-sm font-semibold transition-colors disabled:opacity-40 ${
-            recording ? "border-rec bg-rec text-white" : "border-ink bg-surface hover:bg-muted"
+            recording ? "border-rec bg-rec text-white" : "border-accent bg-surface text-accent hover:bg-accent-soft"
           }`}
         >
           {recording ? "STOP" : seconds ? "REDO" : "REC"}
         </button>
         <div className="w-full max-w-xs">
           <div className="relative h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={Math.round(seconds)} aria-valuemax={target}>
-            <div className={`h-full transition-[width] ${enough ? "bg-ok" : "bg-ink"}`} style={{ width: `${progress * 100}%` }} />
+            <div className={`h-full transition-[width] ${enough ? "bg-ok" : "bg-accent"}`} style={{ width: `${progress * 100}%` }} />
             <div className="absolute inset-y-0 w-0.5 bg-ink-3" style={{ left: `${(MIN_S / target) * 100}%` }} aria-hidden />
           </div>
           <p className="mt-1.5 text-center text-xs tabular-nums text-ink-3">

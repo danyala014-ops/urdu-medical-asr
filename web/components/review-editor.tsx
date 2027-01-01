@@ -1,5 +1,6 @@
 "use client";
 
+import { Activity, FileText, Pill as PillIcon, ScrollText } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
 import { redetect, savePrescription, updateUtterance } from "@/app/actions";
 import { RX_SECTIONS } from "@/lib/rx";
@@ -126,6 +127,7 @@ export function ReviewEditor({
           <VitalsPanel vitals={vitals} onChange={setVitals} />
           <Panel
             title={labels ? "Prescription · from your lines" : "Prescription"}
+            icon={<PillIcon />}
             action={
               <button onClick={detectAgain} disabled={detecting} className={linkBtn}>
                 {detecting ? "Detecting… (up to a minute)" : transcriptChanged ? "Transcript changed: detect again" : "Detect again"}
@@ -139,12 +141,12 @@ export function ReviewEditor({
                 {sec.layout === "chips" ? (
                   <div className="flex flex-wrap gap-1.5">
                     {of(sec.kind).map((it) => (
-                      <span key={it.key} className="inline-flex items-center rounded-full border border-line pl-3 text-sm">
+                      <span key={it.key} className="inline-flex items-center rounded-full bg-accent-soft pl-3 text-sm font-medium text-accent ring-1 ring-inset ring-accent/20">
                         {it.name}
                         <button
                           onClick={() => remove(it.key)}
                           aria-label={`Remove ${it.name}`}
-                          className="flex h-8 w-8 items-center justify-center rounded-full text-ink-3 hover:text-rec"
+                          className="flex h-8 w-8 items-center justify-center rounded-full text-accent/60 hover:text-rec"
                         >
                           ×
                         </button>
@@ -170,7 +172,7 @@ export function ReviewEditor({
           </Panel>
 
           {of("suggestion").length > 0 && (
-            <Panel title="Patient asked for (not added)">
+            <Panel title="Patient asked for (not added)" icon={<FileText />}>
               <p className="-mt-1 mb-2 text-xs text-ink-3">Tick one to add it to the prescription.</p>
               {of("suggestion").map((it) => (
                 <label key={it.key} className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
@@ -178,7 +180,7 @@ export function ReviewEditor({
                     type="checkbox"
                     checked={it.included}
                     onChange={(e) => update(it.key, { included: e.target.checked })}
-                    className="h-5 w-5 accent-black"
+                    className="h-5 w-5 accent-teal-600"
                   />
                   <span className="font-medium">{it.name}</span>
                   {it.detail && <span className="text-ink-3">{it.detail}</span>}
@@ -190,6 +192,7 @@ export function ReviewEditor({
 
         <Panel
           title="Transcript"
+          icon={<ScrollText />}
           className="order-2 md:order-1"
           action={<span className="text-xs text-ink-3">{labels ? "Fix a speaker or a line if needed" : "Fix a line if needed"}</span>}
         >
@@ -206,7 +209,7 @@ export function ReviewEditor({
                       rows={3}
                       autoFocus
                       aria-label="Correct this line"
-                      className="urdu w-full rounded-lg border border-line bg-surface p-2 text-[17px]"
+                      className="urdu w-full rounded-xl border border-line bg-surface p-2.5 text-[17px]"
                     />
                     <p className="text-xs text-ink-3">Leave it empty to delete the line.</p>
                     <div className="mt-1 flex justify-end gap-2">
@@ -225,14 +228,14 @@ export function ReviewEditor({
                     </p>
                     <div className="mt-1 flex flex-wrap items-center justify-end gap-1 text-xs">
                       {labels && (
-                        <div role="radiogroup" aria-label="Who spoke" className="flex rounded-full border border-line p-0.5">
+                        <div role="radiogroup" aria-label="Who spoke" className="flex rounded-full bg-muted p-0.5 ring-1 ring-inset ring-line">
                           {ROLES.map((r) => (
                             <button
                               key={r}
                               role="radio"
                               aria-checked={u.role === r}
                               onClick={() => setRole(u, r)}
-                              className={`min-h-8 rounded-full px-3 ${u.role === r ? "bg-ink text-white" : "text-ink-3 hover:text-ink"}`}
+                              className={`min-h-8 rounded-full px-3 ${u.role === r ? "bg-surface font-medium text-ink shadow-card ring-1 ring-line" : "text-ink-3 hover:text-ink"}`}
                             >
                               {r === "?" ? "Unclear" : r}
                             </button>
@@ -278,7 +281,7 @@ export function ReviewEditor({
       )}
 
       {/* Final step, at the end of the page: what will be saved, and the action that saves it. */}
-      <div className="sticky bottom-16 z-10 -mx-4 border-t border-line bg-bg/95 px-4 py-3 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:p-0">
+      <div className="sticky bottom-16 z-10 -mx-4 border-t border-line bg-surface/90 px-4 py-3 backdrop-blur-md md:bottom-4 md:mx-0 md:rounded-2xl md:border md:p-3 md:pl-5 md:shadow-lift">
         {saved && (
           <div className="mb-3">
             <Notice tone="info" title="This prescription was already saved.">Changes replace the saved version.</Notice>
@@ -319,7 +322,7 @@ function Group({
 }) {
   return (
     <div className="mb-5 last:mb-0">
-      <h3 className="mb-1.5 text-xs font-medium uppercase tracking-wide text-ink-3">{label}</h3>
+      <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-ink-3">{label}</h3>
       <div className="space-y-1">{children}</div>
       {empty && onAdd && <p className="text-sm text-ink-3">None found in the conversation.</p>}
       {onAdd && (
@@ -355,7 +358,7 @@ function Row({
           checked={it.included}
           onChange={(e) => update(it.key, { included: e.target.checked })}
           aria-label={`Include ${it.name || namePlaceholder}`}
-          className="h-5 w-5 accent-black"
+          className="h-5 w-5 accent-teal-600"
         />
       </label>
       <input
@@ -425,7 +428,7 @@ const VITAL_FIELDS: { key: keyof Vitals; label: string; placeholder: string }[] 
 function VitalsPanel({ vitals, onChange }: { vitals: Vitals; onChange: (v: Vitals) => void }) {
   const b = bmi(vitals.height, vitals.weight);
   return (
-    <Panel title="Vitals">
+    <Panel title="Vitals" icon={<Activity />}>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
         {VITAL_FIELDS.map((f) => (
           <label key={f.key} className="min-w-0">
@@ -434,7 +437,7 @@ function VitalsPanel({ vitals, onChange }: { vitals: Vitals; onChange: (v: Vital
               value={vitals[f.key] ?? ""}
               onChange={(e) => onChange({ ...vitals, [f.key]: e.target.value })}
               placeholder={f.placeholder}
-              className="h-10 w-full min-w-0 rounded-md border border-line bg-surface px-2 text-sm"
+              className="h-10 w-full min-w-0 rounded-lg border border-line bg-surface px-2.5 text-sm"
             />
           </label>
         ))}

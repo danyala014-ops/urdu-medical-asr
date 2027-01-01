@@ -1,3 +1,4 @@
+import { User } from "lucide-react";
 import Link from "next/link";
 import { attachPatient } from "@/app/actions";
 import { patientNo, patientSummary } from "@/lib/format";
@@ -12,6 +13,7 @@ export function PatientCard({ sessionId, patient }: { sessionId: number; patient
     return (
       <Panel
         title="Patient"
+        icon={<User />}
         action={
           <Link href={`/patients/${patient.id}`} className={linkBtn}>
             Edit details
@@ -27,7 +29,7 @@ export function PatientCard({ sessionId, patient }: { sessionId: number; patient
     );
   }
   return (
-    <Panel title="Patient">
+    <Panel title="Patient" icon={<User />}>
       <p className="mb-3 text-sm text-ink-2">This consultation has no patient yet. Choose or register one so the slip shows their details.</p>
       <form action={attachPatient.bind(null, sessionId)} className="space-y-3">
         <PatientPicker />

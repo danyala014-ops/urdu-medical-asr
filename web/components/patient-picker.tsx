@@ -1,10 +1,12 @@
 "use client";
 
+import { Search, UserPlus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { patientNo, patientSummary, shortDate } from "@/lib/format";
 import type { Patient } from "@/lib/types";
 import { PatientFields } from "./patient-fields";
 import { Spinner } from "./submit-button";
+import { Avatar, field } from "./ui";
 
 type Found = Patient & { last_visit: string | null; visits: number };
 
@@ -38,17 +40,22 @@ export function PatientPicker({ initial }: { initial?: Found | null }) {
 
   if (picked) {
     return (
-      <div className="flex items-center justify-between gap-3 rounded-lg border border-ink bg-muted/50 p-3">
+      <div className="animate-in flex items-center gap-3 rounded-xl border border-accent/40 bg-accent-soft/60 p-3 ring-1 ring-accent/10">
         <input type="hidden" name="patient_id" value={picked.id} />
-        <div className="min-w-0">
+        <Avatar name={picked.name} />
+        <div className="min-w-0 flex-1">
           <div className="truncate font-medium">{picked.name}</div>
           <div className="truncate text-xs text-ink-2">
             ID {patientNo(picked.id)} · {patientSummary(picked) || "no details"}
             {picked.last_visit ? ` · last visit ${shortDate(picked.last_visit)}` : " · first visit"}
           </div>
         </div>
-        <button type="button" onClick={() => setPicked(null)} className="min-h-10 shrink-0 px-2 text-sm text-ink-2 underline underline-offset-4">
-          Change
+        <button
+          type="button"
+          onClick={() => setPicked(null)}
+          className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-lg px-2.5 text-sm font-medium text-ink-2 hover:bg-white hover:text-ink"
+        >
+          <X className="size-4" /> Change
         </button>
       </div>
     );
@@ -58,8 +65,10 @@ export function PatientPicker({ initial }: { initial?: Found | null }) {
     return (
       <div>
         <div className="mb-3 flex items-center justify-between">
-          <p className="text-sm font-medium">Register a new patient</p>
-          <button type="button" onClick={() => setMode("search")} className="min-h-10 px-2 text-sm text-ink-2 underline underline-offset-4">
+          <p className="flex items-center gap-2 text-sm font-semibold">
+            <UserPlus className="size-4 text-accent" /> Register a new patient
+          </p>
+          <button type="button" onClick={() => setMode("search")} className="min-h-10 rounded-lg px-2.5 text-sm font-medium text-accent hover:bg-accent-soft">
             Search instead
           </button>
         </div>
@@ -72,6 +81,7 @@ export function PatientPicker({ initial }: { initial?: Found | null }) {
   return (
     <div>
       <div className="relative">
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-ink-3" aria-hidden />
         <input
           type="search"
           value={q}
@@ -79,7 +89,7 @@ export function PatientPicker({ initial }: { initial?: Found | null }) {
           placeholder="Search by name, phone or patient ID"
           aria-label="Search patients"
           autoComplete="off"
-          className="h-11 w-full rounded-lg border border-line bg-surface px-3 pr-10 text-sm"
+          className={`${field} pl-10 pr-10`}
         />
         {loading && (
           <span className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-3">
@@ -87,15 +97,16 @@ export function PatientPicker({ initial }: { initial?: Found | null }) {
           </span>
         )}
       </div>
-      <ul className="mt-2 max-h-72 divide-y divide-line overflow-y-auto rounded-lg border border-line empty:hidden">
+      <ul className="mt-2 max-h-72 divide-y divide-line overflow-y-auto rounded-xl border border-line bg-surface empty:hidden">
         {results?.map((p) => (
           <li key={p.id}>
             <button
               type="button"
               onClick={() => setPicked(p)}
-              className="flex min-h-14 w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-muted"
+              className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-muted"
             >
-              <span className="min-w-0">
+              <Avatar name={p.name} className="!size-8 !text-xs" />
+              <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium">{p.name}</span>
                 <span className="block truncate text-xs text-ink-3">
                   ID {patientNo(p.id)}
@@ -114,9 +125,9 @@ export function PatientPicker({ initial }: { initial?: Found | null }) {
       <button
         type="button"
         onClick={() => setMode("new")}
-        className="mt-3 flex min-h-11 w-full items-center justify-center rounded-lg border border-dashed border-ink-3 text-sm font-medium hover:bg-muted"
+        className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-ink-3/50 text-sm font-medium text-ink-2 transition-colors hover:border-accent hover:bg-accent-soft/50 hover:text-accent"
       >
-        + Register new patient
+        <UserPlus className="size-4" /> Register new patient
       </button>
     </div>
   );

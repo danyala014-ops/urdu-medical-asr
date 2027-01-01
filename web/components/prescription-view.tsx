@@ -20,7 +20,7 @@ export function PrescriptionView({ items }: { items: RxItem[] }) {
             <ul className="space-y-1">
               {g.items.map((i, n) => (
                 <li key={n} className="flex gap-2 text-sm">
-                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-ink" aria-hidden />
+                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden />
                   <span dir="auto" className={g.layout === "text" ? "urdu-input leading-relaxed" : ""}>
                     <span className={g.layout === "rows" ? "font-medium" : ""}>{i.name}</span>
                     {i.detail && <span className="text-ink-2"> · {i.detail}</span>}
