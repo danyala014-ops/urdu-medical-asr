@@ -56,7 +56,7 @@ export function MicSelect({ id }: { id?: string }) {
       </select>
       {remembered && <p className="mt-1 text-xs text-ok" role="status">Remembered on this browser.</p>}
       {needsPermission && (
-        <button type="button" onClick={allow} className="mt-1 min-h-10 text-xs text-ink-2 underline underline-offset-2">
+        <button type="button" onClick={allow} className="mt-1 min-h-11 text-xs text-ink-2 underline underline-offset-2">
           Allow microphone access to see device names
         </button>
       )}

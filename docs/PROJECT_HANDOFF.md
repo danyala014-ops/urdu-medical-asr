@@ -407,7 +407,24 @@ The user is not a developer: give exact steps, one terminal command per step, an
   unfinished recordings show "N lines so far" instead of 0:00.
 - Durations read 0:28 / 3:01 instead of 00:00:28.
 - Next.js dev badge turned off (`devIndicators: false`); it covered the model-status line in the sidebar.
-- If `next dev` exits right after printing a security-vulnerability notice, start it again (`cd web && npm run dev`).
+- Web app renamed to **MedQuill** (sidebar, browser tab, web/README).
+- Next.js upgraded 16.4.2 → 16.5.3 (fixed 7 Next.js security advisories); `npm audit` reports 0 vulnerabilities.
+- Visual redesign (same day): teal brand colour (#0d9488) on cool-grey surfaces, Inter font (bundled via
+  @fontsource-variable/inter, works offline), lucide-react icons, soft card shadows, initials avatars.
+  Sidebar has the MedQuill logo, a "New consultation" button and a status card. Dashboard has a greeting,
+  4 stat cards, the start card and the waiting list side by side. Tokens live in web/app/globals.css and
+  shared pieces (buttons, Panel with icon, Avatar, EmptyState, StatusPill) in web/components/ui.tsx.
+  Transcript text uses Inter for English words and Nastaliq for Urdu. The printed slip stays black and white.
+
+
+### 12.7 Accessibility fixes (2027-01-01, measured on every page in headless Brave, desktop + phone)
+- Contrast (goal 4.5:1, WCAG AA): `--accent` #0f766e (was #0d9488, white text 3.7 -> 5.5), `--ink-3` #5f6b7e
+  (3.1 -> 5.4 on white), `--warn` #9a4a06 (3.4 -> 5.0 on its tint), also darker `--ok` #13703a and `--rec` #c9252d.
+  The recording dot on the dark pill uses red-400.
+- All buttons, links and fields are at least 44 px (speaker choice, remove x, Edit text, text links were 32-40).
+- Urdu lines starting with an English word ran left to right. Direction now comes from `textDir()` in
+  `web/lib/format.ts` (any Urdu letter -> rtl), not `dir="auto"`; `.urdu` uses `unicode-bidi: isolate`.
+- HCI semester-project deck (HCI only, no computer graphics): https://claude.ai/artifact/1yp1xmvRUsWsdjSCBPWDfR
 
 
 ## 13. YouTube real-speech dataset (built 2026-10-23 … 10-26)

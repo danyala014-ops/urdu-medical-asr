@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { PrintButton } from "@/components/print-button";
 import { getPatient, getRxItems, getSession, getSettings, previousVisits, sessionVitals } from "@/lib/db";
-import { bmi, patientAge, patientName, patientNo } from "@/lib/format";
+import { bmi, patientAge, patientName, patientNo, textDir } from "@/lib/format";
 import { RX_SECTIONS, type RxKind } from "@/lib/rx";
 import type { RxItem } from "@/lib/types";
 
@@ -171,7 +171,7 @@ function Sections({ kinds, items, numbered }: { kinds: RxKind[]; items: RxItem[]
           ) : (
             <ol className="mt-0.5 space-y-1">
               {g.list.map((i, n) => (
-                <li key={n} dir="auto" className={`flex gap-2 ${g.layout === "text" ? "urdu-input leading-relaxed" : ""}`}>
+                <li key={n} dir={g.layout === "text" ? textDir(i.name) : "auto"} className={`flex gap-2 ${g.layout === "text" ? "urdu-input leading-relaxed" : ""}`}>
                   <span className="shrink-0">{g.kind === numbered ? `${n + 1}.` : "•"}</span>
                   <span>
                     <span className={g.kind === numbered ? "font-bold" : ""}>{i.name}</span>

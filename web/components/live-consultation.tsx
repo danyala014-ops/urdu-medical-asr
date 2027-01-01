@@ -222,7 +222,7 @@ export function LiveConsultation({
             className="inline-flex items-center gap-2 rounded-full bg-ink px-3 py-1.5 text-sm tabular-nums text-white"
             aria-live="polite"
           >
-            <span className={`h-2 w-2 rounded-full ${recording ? "animate-pulse bg-rec" : "bg-white/50"}`} />
+            <span className={`h-2 w-2 rounded-full ${recording ? "animate-pulse bg-red-400" : "bg-white/50"}`} />
             {STATE_TEXT[phase]} · {duration(elapsed)}
           </span>
         </header>

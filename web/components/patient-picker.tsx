@@ -53,7 +53,7 @@ export function PatientPicker({ initial }: { initial?: Found | null }) {
         <button
           type="button"
           onClick={() => setPicked(null)}
-          className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-lg px-2.5 text-sm font-medium text-ink-2 hover:bg-white hover:text-ink"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2.5 text-sm font-medium text-ink-2 hover:bg-white hover:text-ink"
         >
           <X className="size-4" /> Change
         </button>
@@ -68,7 +68,7 @@ export function PatientPicker({ initial }: { initial?: Found | null }) {
           <p className="flex items-center gap-2 text-sm font-semibold">
             <UserPlus className="size-4 text-accent" /> Register a new patient
           </p>
-          <button type="button" onClick={() => setMode("search")} className="min-h-10 rounded-lg px-2.5 text-sm font-medium text-accent hover:bg-accent-soft">
+          <button type="button" onClick={() => setMode("search")} className="min-h-11 rounded-lg px-2.5 text-sm font-medium text-accent hover:bg-accent-soft">
             Search instead
           </button>
         </div>

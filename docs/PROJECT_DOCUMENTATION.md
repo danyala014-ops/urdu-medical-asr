@@ -426,6 +426,12 @@ dialogs, a visible step indicator (Consultation → Review → Saved), and plain
 that say how to recover (e.g. when the speech server is not running). On a phone-sized screen it
 switches to a bottom tab bar.
 
+An accessibility check of every screen (January 2027) led to further changes. Text contrast was raised to at
+least 4.5:1 (WCAG AA): white on the teal buttons from 3.7 to 5.5, hint text from 3.1 to 5.4, and the "Needs
+review" label from 3.4 to 5.0. The smallest controls grew from 32 to 44 px. Transcript lines containing Urdu
+are now always laid out right to left; before, a line beginning with an English medicine name was laid out left to
+right, which changed its reading order.
+
 ### 9b.2 Architecture
 Everything runs on the doctor's laptop; no audio or text leaves it.
 

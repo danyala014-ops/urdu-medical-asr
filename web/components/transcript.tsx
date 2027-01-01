@@ -1,3 +1,4 @@
+import { textDir } from "@/lib/format";
 import type { Utterance } from "@/lib/types";
 import { Pill, RoleBadge } from "./ui";
 
@@ -26,7 +27,7 @@ export function TranscriptLine({
         <RoleBadge role={u.role} />
       </div>
       {children ?? (
-        <p dir="auto" className="urdu text-[17px]">
+        <p dir={textDir(u.text)} className="urdu text-[17px]">
           {u.text}
         </p>
       )}

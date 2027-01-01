@@ -8,14 +8,14 @@
   --line: #e3e8ef;
   --ink: #0b1324;
   --ink-2: #4a5568;
-  --ink-3: #8a94a6;
-  --accent: #0d9488;
-  --accent-hover: #0f766e;
+  --ink-3: #5f6b7e; /* hints: at least 4.5:1 on white and on the page background */
+  --accent: #0f766e; /* white text on it: 5.5:1 (WCAG AA) */
+  --accent-hover: #115e59;
   --accent-ink: #ffffff;
   --accent-soft: #e7f6f4;
-  --rec: #e5484d;
-  --ok: #16a34a;
-  --warn: #c2610c;
+  --rec: #c9252d;
+  --ok: #13703a;
+  --warn: #9a4a06;
 }
 
 @theme inline {
@@ -37,7 +37,7 @@
   --font-urdu: "Noto Nastaliq Urdu", "Noto Naskh Arabic", "Noto Sans Arabic", serif;
   --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.03);
   --shadow-lift: 0 4px 16px -4px rgb(16 24 40 / 0.10), 0 2px 4px -2px rgb(16 24 40 / 0.05);
-  --shadow-brand: 0 6px 16px -6px rgb(13 148 136 / 0.55);
+  --shadow-brand: 0 6px 16px -6px rgb(15 118 110 / 0.55);
 }
 
 body {
@@ -48,7 +48,7 @@ body {
 }
 
 ::selection {
-  background: rgb(13 148 136 / 0.18);
+  background: rgb(15 118 110 / 0.18);
 }
 
 /* Every text field and dropdown: same height feel, teal focus ring. */
@@ -63,11 +63,11 @@ body {
   textarea:focus {
     outline: none;
     border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgb(13 148 136 / 0.15);
+    box-shadow: 0 0 0 3px rgb(15 118 110 / 0.15);
   }
   input::placeholder,
   textarea::placeholder {
-    color: #a3acbb;
+    color: var(--ink-3);
   }
   /* Native search "x" sits badly next to our spinner. */
   input[type="search"]::-webkit-search-cancel-button {
@@ -80,13 +80,13 @@ body {
 .urdu {
   font-family: "Inter Variable", "Noto Nastaliq Urdu", "Noto Naskh Arabic", sans-serif;
   line-height: 2.3;
-  unicode-bidi: plaintext;
+  unicode-bidi: isolate; /* direction comes from dir={textDir(...)}, not from the first letter */
 }
 
 /* Urdu in form fields: Naskh fits a single-line input (Nastaliq is too tall). */
 .urdu-input {
   font-family: "Inter Variable", "Noto Naskh Arabic", sans-serif;
-  unicode-bidi: plaintext;
+  unicode-bidi: isolate; /* direction comes from dir={textDir(...)}, not from the first letter */
 }
 
 @keyframes pulse-bar {

@@ -7,7 +7,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
     <div className="flex min-h-screen">
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col justify-between border-r border-line bg-surface px-4 py-5 md:flex">
         <div>
-          <Link href="/" className="mb-7 flex items-center gap-2.5 px-2" aria-label="MedQuill home">
+          <Link href="/" className="mb-7 flex min-h-11 items-center gap-2.5 px-2" aria-label="MedQuill home">
             <Logo />
           </Link>
           <NewConsultationLink />
@@ -20,7 +20,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       </aside>
       <div className="min-w-0 flex-1">
         <div className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-surface/85 px-4 py-3 backdrop-blur-md md:hidden">
-          <Link href="/" className="flex items-center gap-2" aria-label="MedQuill home">
+          <Link href="/" className="flex min-h-11 items-center gap-2" aria-label="MedQuill home">
             <Logo small />
           </Link>
           <ServerStatus compact />

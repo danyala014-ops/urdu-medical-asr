@@ -1,5 +1,11 @@
 // Small display helpers shared by server and client components.
 
+/**
+ * Direction of a line: right to left as soon as it contains Urdu, even when it starts with an
+ * English word ("Panadol 500 mg دن میں دو بار"). dir="auto" looks only at the first letter.
+ */
+export const textDir = (text: string): "rtl" | "ltr" => (/[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(text) ? "rtl" : "ltr");
+
 export function duration(seconds: number) {
   const s = Math.max(0, Math.round(seconds));
   const h = Math.floor(s / 3600);

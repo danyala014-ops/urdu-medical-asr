@@ -64,7 +64,7 @@ export function SideNavLinks({ active = () => false }: { active?: (href: string)
             key={l.href}
             href={l.href}
             aria-current={on ? "page" : undefined}
-            className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${
+            className={`group flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${
               on ? "bg-accent-soft font-semibold text-accent" : "text-ink-2 hover:bg-muted hover:text-ink"
             }`}
           >

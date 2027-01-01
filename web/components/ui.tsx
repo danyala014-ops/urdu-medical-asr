@@ -12,9 +12,9 @@ export const btn = {
   danger: `${base} border border-rec/30 bg-surface text-rec hover:bg-rec/5`,
 };
 
-/** Text-style action with a 40 px hit area (for secondary actions inside panels). */
+/** Text-style action with a 44 px hit area (for secondary actions inside panels). */
 export const linkBtn =
-  "inline-flex min-h-10 items-center gap-1 rounded-md px-2 -mx-2 text-sm font-medium text-accent hover:text-accent-hover [&_svg]:size-4";
+  "inline-flex min-h-11 min-w-11 items-center gap-1 rounded-md px-2 -mx-2 text-sm font-medium text-accent hover:text-accent-hover [&_svg]:size-4";
 
 /** Shared look of a text field (patient forms, search boxes, selects). */
 export const field =

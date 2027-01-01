@@ -4,7 +4,7 @@ import { Activity, FileText, Pill as PillIcon, ScrollText } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
 import { redetect, savePrescription, updateUtterance } from "@/app/actions";
 import { RX_SECTIONS } from "@/lib/rx";
-import { bmi } from "@/lib/format";
+import { bmi, textDir } from "@/lib/format";
 import type { Role, RxItem, RxKind, Utterance, Vitals } from "@/lib/types";
 import { Spinner } from "./submit-button";
 import { TranscriptLine } from "./transcript";
@@ -146,7 +146,7 @@ export function ReviewEditor({
                         <button
                           onClick={() => remove(it.key)}
                           aria-label={`Remove ${it.name}`}
-                          className="flex h-8 w-8 items-center justify-center rounded-full text-accent/60 hover:text-rec"
+                          className="flex h-11 w-11 items-center justify-center rounded-full text-accent hover:text-rec"
                         >
                           ×
                         </button>
@@ -203,7 +203,7 @@ export function ReviewEditor({
                 {editing === u.id ? (
                   <div className="mt-1">
                     <textarea
-                      dir="auto"
+                      dir={draft ? textDir(draft) : "auto"}
                       value={draft}
                       onChange={(e) => setDraft(e.target.value)}
                       rows={3}
@@ -223,7 +223,7 @@ export function ReviewEditor({
                   </div>
                 ) : (
                   <>
-                    <p dir="auto" className="urdu text-[17px]">
+                    <p dir={textDir(u.text)} className="urdu text-[17px]">
                       {u.text}
                     </p>
                     <div className="mt-1 flex flex-wrap items-center justify-end gap-1 text-xs">
@@ -235,7 +235,7 @@ export function ReviewEditor({
                               role="radio"
                               aria-checked={u.role === r}
                               onClick={() => setRole(u, r)}
-                              className={`min-h-8 rounded-full px-3 ${u.role === r ? "bg-surface font-medium text-ink shadow-card ring-1 ring-line" : "text-ink-3 hover:text-ink"}`}
+                              className={`min-h-11 rounded-full px-3 ${u.role === r ? "bg-surface font-medium text-ink shadow-card ring-1 ring-line" : "text-ink-3 hover:text-ink"}`}
                             >
                               {r === "?" ? "Unclear" : r}
                             </button>
@@ -247,7 +247,7 @@ export function ReviewEditor({
                           setEditing(u.id);
                           setDraft(u.text);
                         }}
-                        className="min-h-9 rounded-full px-3 text-ink-2 underline underline-offset-4 hover:text-ink"
+                        className="min-h-11 rounded-full px-3 text-ink-2 underline underline-offset-4 hover:text-ink"
                       >
                         Edit text
                       </button>
@@ -269,11 +269,11 @@ export function ReviewEditor({
                 setItems(undo.items);
                 setUndo(null);
               }}
-              className="min-h-10 px-2 font-semibold underline underline-offset-4"
+              className="min-h-11 px-2 font-semibold underline underline-offset-4"
             >
               Undo
             </button>
-            <button onClick={() => setUndo(null)} aria-label="Dismiss" className="flex h-10 w-10 items-center justify-center text-white/70">
+            <button onClick={() => setUndo(null)} aria-label="Dismiss" className="flex h-11 w-11 items-center justify-center text-white/70">
               ×
             </button>
           </span>
@@ -349,10 +349,10 @@ function Row({
   detailPlaceholder?: string;
   sentence?: boolean; // advice written as a sentence (often Urdu): one wide field
 }) {
-  const input = "h-10 min-w-0 rounded-md border border-transparent bg-transparent px-2 text-sm hover:border-line focus:border-ink-3 focus:outline-none";
+  const input = "h-11 min-w-0 rounded-md border border-transparent bg-transparent px-2 text-sm hover:border-line focus:border-ink-3 focus:outline-none";
   return (
-    <div className={`grid grid-cols-[2.5rem_1fr_2.5rem] items-center rounded-lg ${it.included ? "" : "opacity-50"}`}>
-      <label className="flex h-10 w-10 cursor-pointer items-center justify-center">
+    <div className={`grid grid-cols-[2.75rem_1fr_2.75rem] items-center rounded-lg ${it.included ? "" : "opacity-50"}`}>
+      <label className="flex h-11 w-11 cursor-pointer items-center justify-center">
         <input
           type="checkbox"
           checked={it.included}
@@ -362,7 +362,7 @@ function Row({
         />
       </label>
       <input
-        dir="auto"
+        dir={sentence && it.name ? textDir(it.name) : "auto"}
         value={it.name}
         onChange={(e) => update(it.key, { name: e.target.value })}
         placeholder={namePlaceholder}
@@ -372,7 +372,7 @@ function Row({
       <button
         onClick={() => remove(it.key)}
         aria-label={`Remove ${it.name || namePlaceholder}`}
-        className="flex h-10 w-10 items-center justify-center rounded-md text-lg text-ink-3 hover:bg-rec/5 hover:text-rec"
+        className="flex h-11 w-11 items-center justify-center rounded-md text-lg text-ink-3 hover:bg-rec/5 hover:text-rec"
       >
         ×
       </button>
@@ -384,7 +384,7 @@ function Row({
           onChange={(e) => update(it.key, { detail: e.target.value })}
           placeholder={detailPlaceholder}
           aria-label={`${it.name || namePlaceholder}: ${detailPlaceholder}`}
-          className={`${input} col-start-2 -mt-1 h-9 w-full text-ink-2`}
+          className={`${input} col-start-2 -mt-1 w-full text-ink-2`}
         />
       )}
     </div>
@@ -408,7 +408,7 @@ function AddChip({ onAdd, label, placeholder }: { onAdd: (name: string) => void;
         title={`${placeholder}; press Enter to add`}
         aria-label={label}
         dir="auto"
-        className="h-9 w-36 rounded-full border border-dashed border-line px-3 text-sm focus:w-48 focus:border-ink-3 focus:outline-none"
+        className="h-11 w-36 rounded-full border border-dashed border-line px-3 text-sm focus:w-48 focus:border-ink-3 focus:outline-none"
       />
     </form>
   );
@@ -437,13 +437,13 @@ function VitalsPanel({ vitals, onChange }: { vitals: Vitals; onChange: (v: Vital
               value={vitals[f.key] ?? ""}
               onChange={(e) => onChange({ ...vitals, [f.key]: e.target.value })}
               placeholder={f.placeholder}
-              className="h-10 w-full min-w-0 rounded-lg border border-line bg-surface px-2.5 text-sm"
+              className="h-11 w-full min-w-0 rounded-lg border border-line bg-surface px-2.5 text-sm"
             />
           </label>
         ))}
         <div className="min-w-0">
           <span className="mb-1 block text-xs text-ink-3">BMI</span>
-          <div className="flex h-10 items-center px-2 text-sm text-ink-2" title="From height and weight">
+          <div className="flex h-11 items-center px-2 text-sm text-ink-2" title="From height and weight">
             {b || "—"}
           </div>
         </div>

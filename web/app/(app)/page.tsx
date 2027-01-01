@@ -138,7 +138,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
                             back="/"
                             label="Discard"
                             question="Discard this empty consultation? Nothing was recorded in it."
-                            className="inline-flex min-h-10 shrink-0 items-center rounded-lg px-2 text-xs font-medium text-ink-3 hover:bg-rec/5 hover:text-rec"
+                            className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 text-xs font-medium text-ink-3 hover:bg-rec/5 hover:text-rec"
                           />
                         )}
                       </li>
